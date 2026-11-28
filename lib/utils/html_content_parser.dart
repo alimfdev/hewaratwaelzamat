@@ -1,0 +1,326 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/blog_models.dart';
+import '../theme/app_theme.dart';
+
+/// Utilities for decoding HTML entities, stripping tags, formatting Arabic dates,
+/// and converting WordPress post HTML into native Flutter content blocks.
+class HtmlContentParser {
+  HtmlContentParser._();
+
+  static const List<String> _arabicMonths = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+
+  static const List<String> _arabicWeekdays = [
+    'الإثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+    'الأحد',
+  ];
+
+  static String formatArabicDate(DateTime date) {
+    final month = _arabicMonths[(date.month - 1).clamp(0, 11)];
+    return '$month ${date.day}, ${date.year}';
+  }
+
+  static String formatTopBarDate(DateTime date) {
+    final weekday = _arabicWeekdays[(date.weekday - 1).clamp(0, 6)];
+    return '$weekday, ${formatArabicDate(date)}';
+  }
+
+  /// Decodes common named and numeric HTML entities.
+  static String decodeEntities(String input) {
+    if (input.isEmpty) return '';
+    var text = input
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#039;', "'")
+        .replaceAll('&apos;', "'")
+        .replaceAll('&ndash;', '–')
+        .replaceAll('&mdash;', '—')
+        .replaceAll('&hellip;', '...')
+        .replaceAll('&laquo;', '«')
+        .replaceAll('&raquo;', '»');
+
+    text = text.replaceAllMapped(RegExp(r'&#(\d+);'), (match) {
+      final code = int.tryParse(match.group(1) ?? '');
+      if (code == null || code <= 0) return match.group(0) ?? '';
+      return String.fromCharCode(code);
+    });
+
+    text = text.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (match) {
+      final code = int.tryParse(match.group(1) ?? '', radix: 16);
+      if (code == null || code <= 0) return match.group(0) ?? '';
+      return String.fromCharCode(code);
+    });
+
+    return text;
+  }
+
+  /// Strips all HTML tags and normalizes whitespace.
+  static String stripHtml(String html) {
+    if (html.isEmpty) return '';
+    final withoutBreaks = html
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n');
+    final stripped = withoutBreaks.replaceAll(RegExp(r'<[^>]*>'), ' ');
+    return decodeEntities(stripped)
+        .replaceAll(RegExp(r'[ \t\r]+'), ' ')
+        .replaceAll(RegExp(r'\n\s*\n+'), '\n')
+        .trim();
+  }
+
+  /// Parses WordPress rendered HTML into structured native Flutter blocks.
+  static List<ContentBlock> parseContentBlocks(String html) {
+    if (html.trim().isEmpty) return const [];
+
+    final blocks = <ContentBlock>[];
+    final normalized = html
+        .replaceAll(RegExp(r'\r\n?'), '\n')
+        .replaceAll(
+          RegExp(r'<script[^>]*>[\s\S]*?</script>', caseSensitive: false),
+          '',
+        )
+        .replaceAll(
+          RegExp(r'<style[^>]*>[\s\S]*?</style>', caseSensitive: false),
+          '',
+        );
+
+    final blockPattern = RegExp(
+      r'(<h[1-6][^>]*>[\s\S]*?</h[1-6]>'
+      r'|<blockquote[^>]*>[\s\S]*?</blockquote>'
+      r'|<figure[^>]*>[\s\S]*?</figure>'
+      r'|<iframe[^>]*>[\s\S]*?</iframe>'
+      r'|<li[^>]*>[\s\S]*?</li>'
+      r'|<p[^>]*>[\s\S]*?</p>'
+      r'|<img[^>]+>)',
+      caseSensitive: false,
+    );
+
+    final matches = blockPattern.allMatches(normalized).toList();
+    if (matches.isEmpty) {
+      final fallback = stripHtml(normalized);
+      if (fallback.isNotEmpty) {
+        blocks.add(
+          ContentBlock(
+            type: ContentBlockType.paragraph,
+            text: fallback,
+            spans: [RichTextSpanData(text: fallback)],
+          ),
+        );
+      }
+      return blocks;
+    }
+
+    for (final match in matches) {
+      final raw = match.group(0) ?? '';
+      final lower = raw.toLowerCase();
+
+      if (lower.startsWith('<h')) {
+        final level = int.tryParse(lower.substring(2, 3)) ?? 2;
+        final text = stripHtml(raw);
+        if (text.isNotEmpty) {
+          blocks.add(
+            ContentBlock(
+              type: ContentBlockType.heading,
+              text: text,
+              headingLevel: level,
+              color: _extractColor(raw) ?? AppColors.headingRed,
+              spans: _parseInlineSpans(raw),
+            ),
+          );
+        }
+      } else if (lower.startsWith('<blockquote')) {
+        final text = stripHtml(raw);
+        if (text.isNotEmpty) {
+          blocks.add(
+            ContentBlock(
+              type: ContentBlockType.quote,
+              text: text,
+              spans: _parseInlineSpans(raw),
+            ),
+          );
+        }
+      } else if (lower.startsWith('<figure') || lower.startsWith('<img')) {
+        final imgSrc =
+            _extractAttribute(raw, 'src') ?? _extractAttribute(raw, 'data-src');
+        final captionMatch = RegExp(
+          r'<figcaption[^>]*>([\s\S]*?)</figcaption>',
+          caseSensitive: false,
+        ).firstMatch(raw);
+        final caption = captionMatch != null
+            ? stripHtml(captionMatch.group(1) ?? '')
+            : null;
+        if (imgSrc != null && imgSrc.startsWith('http')) {
+          blocks.add(
+            ContentBlock(
+              type: ContentBlockType.image,
+              imageUrl: imgSrc,
+              caption: caption?.isNotEmpty == true ? caption : null,
+            ),
+          );
+        } else {
+          final text = stripHtml(raw);
+          if (text.isNotEmpty) {
+            blocks.add(
+              ContentBlock(
+                type: ContentBlockType.paragraph,
+                text: text,
+                spans: _parseInlineSpans(raw),
+              ),
+            );
+          }
+        }
+      } else if (lower.startsWith('<iframe')) {
+        final src = _extractAttribute(raw, 'src');
+        if (src != null && src.isNotEmpty) {
+          final normalizedUrl = src.startsWith('//') ? 'https:$src' : src;
+          blocks.add(
+            ContentBlock(
+              type: ContentBlockType.videoLink,
+              text: 'تشغيل الفيديو المرتبط بالمقال',
+              videoUrl: normalizedUrl,
+            ),
+          );
+        }
+      } else if (lower.startsWith('<li')) {
+        final text = stripHtml(raw);
+        if (text.isNotEmpty) {
+          blocks.add(
+            ContentBlock(
+              type: ContentBlockType.listItem,
+              text: text,
+              spans: _parseInlineSpans(raw),
+            ),
+          );
+        }
+      } else {
+        // Check if paragraph wraps a standalone image
+        final imgSrc =
+            _extractAttribute(raw, 'src') ?? _extractAttribute(raw, 'data-src');
+        if (imgSrc != null && imgSrc.startsWith('http')) {
+          blocks.add(
+            ContentBlock(type: ContentBlockType.image, imageUrl: imgSrc),
+          );
+        }
+
+        final text = stripHtml(raw);
+        if (text.isNotEmpty) {
+          // Check if the paragraph contains a standalone YouTube URL
+          final ytMatch = RegExp(
+            r'https?://(?:www\.)?(?:youtube\.com/watch\?v=|youtu\.be/)[\w-]+',
+          ).firstMatch(text);
+          if (ytMatch != null && text.length < 140) {
+            blocks.add(
+              ContentBlock(
+                type: ContentBlockType.videoLink,
+                text: 'مشاهدة الفيديو على يوتيوب',
+                videoUrl: ytMatch.group(0),
+              ),
+            );
+          } else {
+            blocks.add(
+              ContentBlock(
+                type: ContentBlockType.paragraph,
+                text: text,
+                spans: _parseInlineSpans(raw),
+              ),
+            );
+          }
+        }
+      }
+    }
+
+    return blocks;
+  }
+
+  static List<RichTextSpanData> _parseInlineSpans(String rawHtml) {
+    final spans = <RichTextSpanData>[];
+    final anchorRegex = RegExp(
+      r'<a\b[^>]*href=["\x27]([^"\x27]+)["\x27][^>]*>([\s\S]*?)</a>',
+      caseSensitive: false,
+    );
+
+    var cursor = 0;
+    for (final match in anchorRegex.allMatches(rawHtml)) {
+      if (match.start > cursor) {
+        final before = stripHtml(rawHtml.substring(cursor, match.start));
+        if (before.isNotEmpty) {
+          spans.add(
+            RichTextSpanData(text: '$before ', color: _extractColor(rawHtml)),
+          );
+        }
+      }
+      final href = decodeEntities(match.group(1) ?? '');
+      final label = stripHtml(match.group(2) ?? '');
+      if (label.isNotEmpty) {
+        spans.add(
+          RichTextSpanData(
+            text: '$label ',
+            url: href,
+            isBold: true,
+            color: AppColors.primaryBrown,
+          ),
+        );
+      }
+      cursor = match.end;
+    }
+
+    if (cursor < rawHtml.length) {
+      final tail = stripHtml(rawHtml.substring(cursor));
+      if (tail.isNotEmpty) {
+        spans.add(RichTextSpanData(text: tail, color: _extractColor(rawHtml)));
+      }
+    }
+
+    if (spans.isEmpty) {
+      final plain = stripHtml(rawHtml);
+      if (plain.isNotEmpty) {
+        spans.add(RichTextSpanData(text: plain));
+      }
+    }
+    return spans;
+  }
+
+  static String? _extractAttribute(String tag, String attr) {
+    final regex = RegExp(
+      '$attr\\s*=\\s*["\x27]([^"\x27]+)["\x27]',
+      caseSensitive: false,
+    );
+    final m = regex.firstMatch(tag);
+    return m != null ? decodeEntities(m.group(1) ?? '') : null;
+  }
+
+  static Color? _extractColor(String html) {
+    final hexMatch = RegExp(
+      r'color\s*:\s*#([0-9a-fA-F]{6})',
+      caseSensitive: false,
+    ).firstMatch(html);
+    if (hexMatch != null) {
+      final value = int.tryParse('FF${hexMatch.group(1)}', radix: 16);
+      if (value != null) return Color(value);
+    }
+    if (RegExp(r'color\s*:\s*red\b', caseSensitive: false).hasMatch(html)) {
+      return AppColors.headingRed;
+    }
+    return null;
+  }
+}
