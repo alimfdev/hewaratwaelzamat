@@ -3,14 +3,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/blog_models.dart';
 import '../theme/app_theme.dart';
-import '../utils/html_content_parser.dart';
 
 const String kSiteLogoUrl =
     'https://7ewaratwelzamat.com/wp-content/uploads/2024/05/logo.png';
 const String kHeaderBgUrl =
     'https://7ewaratwelzamat.com/wp-content/uploads/2024/08/bg.jpg';
 const String kMinbarAiUrl = 'https://minbaralhwzah.carrd.co/';
-const String kYoutubeUrl = 'https://www.youtube.com/@zedanu';
+const String kYoutubeUrl = 'https://www.youtube.com/@menbar_zedan';
+const String kTiktokUrl = 'https://www.tiktok.com/@abo_abd_errahman';
 const String kFacebookUrl = 'https://www.facebook.com/';
 
 Future<void> launchExternalUrl(BuildContext context, String url) async {
@@ -30,124 +30,7 @@ Future<void> launchExternalUrl(BuildContext context, String url) async {
   }
 }
 
-/// Top utility strip over the maroon banner: current Arabic date, quick links, social icons.
-class SiteTopBar extends StatelessWidget {
-  const SiteTopBar({
-    super.key,
-    required this.onAboutTap,
-    required this.onContactTap,
-  });
-
-  final VoidCallback onAboutTap;
-  final VoidCallback onContactTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final today = HtmlContentParser.formatTopBarDate(DateTime.now());
-    return Container(
-      width: double.infinity,
-      color: AppColors.maroonHeader,
-      child: Container(
-        color: AppColors.topbarOverlay,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 6,
-          children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 14,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  color: Colors.white.withValues(alpha: 0.14),
-                  child: Text(
-                    today,
-                    style: AppTheme.metaStyle(
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                InkWell(
-                  onTap: onAboutTap,
-                  child: Text(
-                    'عن الموقع',
-                    style: AppTheme.metaStyle(
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                InkWell(
-                  onTap: onContactTap,
-                  child: Text(
-                    'اتصل بنا',
-                    style: AppTheme.metaStyle(
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.25),
-                    ),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  child: Text(
-                    'العربية',
-                    style: AppTheme.metaStyle(
-                      fontSize: 11,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                InkWell(
-                  onTap: () => launchExternalUrl(context, kFacebookUrl),
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(Icons.facebook, size: 16, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                InkWell(
-                  onTap: () => launchExternalUrl(context, kYoutubeUrl),
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.play_circle_fill,
-                      size: 16,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Deep maroon calligraphic header with emblem logo and promotional banner.
+// Deep maroon calligraphic header with emblem logo and promotional banner.
 class SiteMaroonHeader extends StatelessWidget {
   const SiteMaroonHeader({super.key, required this.onLogoTap});
 
@@ -350,13 +233,27 @@ class SiteNavBar extends StatelessWidget {
               Expanded(
                 child: InkWell(
                   onTap: onHomeTap,
-                  child: Text(
-                    'حوارات وإلزامات',
-                    style: AppTheme.headingStyle(
-                      fontSize: 16,
-                      color: Colors.white,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.network(
+                        kSiteLogoUrl,
+                        height: 36,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          ' حوارات وإلزامات منبر وزيدان',
+                          style: AppTheme.headingStyle(
+                            fontSize: 16,
+                            color: Colors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               )
@@ -396,7 +293,49 @@ class SiteNavBar extends StatelessWidget {
               onPressed: onSearchTap,
               icon: const Icon(Icons.search, color: Colors.white),
             ),
+            _NavSocialIcon(
+              tooltip: 'قناة يوتيوب',
+              icon: Icons.play_circle_fill_rounded,
+              // icon: FontAwesomeIcons.youtube,
+              color: const Color(0xFFFFFFFF),
+              url: kYoutubeUrl,
+            ),
+            _NavSocialIcon(
+              tooltip: 'تيك توك',
+              icon: Icons.tiktok,
+              color: const Color(0xFFFFFFFF),
+              url: kTiktokUrl,
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavSocialIcon extends StatelessWidget {
+  const _NavSocialIcon({
+    required this.tooltip,
+    required this.icon,
+    required this.color,
+    required this.url,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Color color;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: () => launchExternalUrl(context, url),
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Icon(icon, color: color, size: 20),
         ),
       ),
     );
@@ -436,7 +375,8 @@ class _NavMenuItem extends StatelessWidget {
   }
 }
 
-/// Off-canvas RTL navigation drawer listing all categories and utility pages.
+/// Modern off-canvas RTL navigation drawer.
+/// Navigation items appear at the top; a compact brand strip sits at the bottom.
 class SiteDrawer extends StatelessWidget {
   const SiteDrawer({
     super.key,
@@ -461,133 +401,142 @@ class SiteDrawer extends StatelessWidget {
       backgroundColor: AppColors.surfaceIvory,
       child: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // ── Drawer header: logo + site name + close button ─────────────
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              color: AppColors.maroonHeader,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              decoration: const BoxDecoration(
+                color: AppColors.maroonHeader,
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [
+                    Color(0xFF4A0304),
+                    AppColors.maroonHeader,
+                    Color(0xFF2B0001),
+                  ],
+                ),
+                border: Border(
+                  bottom: BorderSide(color: AppColors.goldAccent, width: 1.5),
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
                 children: [
-                  Text(
-                    'موقع حوارات وإلزامات',
-                    style: AppTheme.headingStyle(
-                      fontSize: 18,
-                      color: AppColors.goldAccent,
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // IconButton(
+                        //   icon: const Icon(Icons.close),
+                        //   color: Colors.white,
+                        //   tooltip: 'إغلاق',
+                        //   onPressed: () => Navigator.pop(context),
+                        // ),
+                        Image.network(
+                          kSiteLogoUrl,
+                          height: 42,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.menu_book,
+                            color: AppColors.goldAccent,
+                            size: 32,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'حوارات وإلزامات',
+                                style: AppTheme.headingStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'أبحاث - وثائق - حوارات',
+                                style: AppTheme.metaStyle(
+                                  fontSize: 11,
+                                  color: AppColors.goldAccent,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'أبحاث، وثائق، وحوارات موثقة',
-                    style: AppTheme.metaStyle(
-                      fontSize: 12,
-                      color: AppColors.footerText,
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    color: Colors.white,
+                    tooltip: 'إغلاق',
+                    onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
             ),
+            // ── Navigation items ────────────────────────────────────────────
             Expanded(
               child: ListView(
-                padding: EdgeInsets.zero,
+                padding: const EdgeInsets.only(top: 8),
                 children: [
-                  ListTile(
-                    leading: const Icon(
-                      Icons.home_outlined,
-                      color: AppColors.primaryBrown,
-                    ),
-                    title: Text(
-                      'الرئيسية',
-                      style: AppTheme.bodyStyle(fontSize: 15),
-                    ),
+                  _DrawerNavTile(
+                    icon: Icons.home_rounded,
+                    label: 'الرئيسية',
                     onTap: () {
                       Navigator.pop(context);
                       onHomeTap();
                     },
                   ),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.search,
-                      color: AppColors.primaryBrown,
-                    ),
-                    title: Text(
-                      'البحث في المقالات',
-                      style: AppTheme.bodyStyle(fontSize: 15),
-                    ),
+                  _DrawerNavTile(
+                    icon: Icons.search_rounded,
+                    label: 'البحث في المقالات',
                     onTap: () {
                       Navigator.pop(context);
                       onSearchTap();
                     },
                   ),
-                  const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                    child: Text(
-                      'أقسام الموقع',
-                      style: AppTheme.headingStyle(
-                        fontSize: 13,
-                        color: AppColors.textMeta,
+                  if (categories.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+                      child: Text(
+                        'أقسام الموقع',
+                        style: AppTheme.metaStyle(
+                          fontSize: 11,
+                          color: AppColors.textMeta,
+                        ),
                       ),
                     ),
+                    for (final cat in categories)
+                      _DrawerCategoryTile(
+                        category: cat,
+                        onTap: () {
+                          Navigator.pop(context);
+                          onCategoryTap(cat);
+                        },
+                      ),
+                  ],
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Divider(height: 1),
                   ),
-                  for (final cat in categories)
-                    ListTile(
-                      dense: true,
-                      leading: const Icon(
-                        Icons.folder_outlined,
-                        size: 18,
-                        color: AppColors.primaryBrown,
-                      ),
-                      title: Text(
-                        cat.name,
-                        style: AppTheme.bodyStyle(fontSize: 14, height: 1.4),
-                      ),
-                      trailing: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.parchmentBg.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                        child: Text(
-                          '${cat.count}',
-                          style: AppTheme.metaStyle(
-                            fontSize: 11,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        onCategoryTap(cat);
-                      },
-                    ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.info_outline,
-                      color: AppColors.primaryBrown,
-                    ),
-                    title: Text(
-                      'عن الموقع',
-                      style: AppTheme.bodyStyle(fontSize: 15),
-                    ),
+                  _DrawerNavTile(
+                    icon: Icons.info_outline_rounded,
+                    label: 'عن الموقع',
                     onTap: () {
                       Navigator.pop(context);
                       onAboutTap();
                     },
                   ),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.mail_outline,
-                      color: AppColors.primaryBrown,
-                    ),
-                    title: Text(
-                      'اتصل بنا',
-                      style: AppTheme.bodyStyle(fontSize: 15),
-                    ),
+                  _DrawerNavTile(
+                    icon: Icons.mail_outline_rounded,
+                    label: 'اتصل بنا',
                     onTap: () {
                       Navigator.pop(context);
                       onContactTap();
@@ -599,6 +548,69 @@ class SiteDrawer extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DrawerNavTile extends StatelessWidget {
+  const _DrawerNavTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+      leading: Icon(icon, color: AppColors.primaryBrown, size: 22),
+      title: Text(label, style: AppTheme.bodyStyle(fontSize: 15)),
+      onTap: onTap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    );
+  }
+}
+
+class _DrawerCategoryTile extends StatelessWidget {
+  const _DrawerCategoryTile({required this.category, required this.onTap});
+
+  final BlogCategory category;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+      leading: const Icon(
+        Icons.chevron_left_rounded,
+        size: 20,
+        color: AppColors.primaryBrown,
+      ),
+      title: Text(
+        category.name,
+        style: AppTheme.bodyStyle(fontSize: 14, height: 1.4),
+      ),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppColors.primaryBrown.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          '${category.count}',
+          style: AppTheme.metaStyle(
+            fontSize: 11,
+            color: AppColors.primaryBrown,
+          ),
+        ),
+      ),
+      onTap: onTap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     );
   }
 }
@@ -750,19 +762,19 @@ class SiteFooter extends StatelessWidget {
               children: [
                 _SocialBannerTile(
                   title: 'Youtube',
-                  subtitle: 'Join us on Youtube',
+                  subtitle: 'تابعنا على اليوتيوب',
                   color: AppColors.youtubeRed,
                   icon: Icons.play_arrow,
                   width: isCompact ? 280 : 250,
                   onTap: () => launchExternalUrl(context, kYoutubeUrl),
                 ),
                 _SocialBannerTile(
-                  title: 'Facebook',
-                  subtitle: 'Join us on Facebook',
-                  color: AppColors.facebookBlue,
-                  icon: Icons.facebook,
+                  title: 'TikTok',
+                  subtitle: ' تابعنا على تيك توك',
+                  color: AppColors.tiktok,
+                  icon: Icons.tiktok,
                   width: isCompact ? 280 : 250,
-                  onTap: () => launchExternalUrl(context, kFacebookUrl),
+                  onTap: () => launchExternalUrl(context, kTiktokUrl),
                 ),
               ],
             ),

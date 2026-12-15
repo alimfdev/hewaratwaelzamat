@@ -141,8 +141,6 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SiteTopBar(onAboutTap: _openAbout, onContactTap: _openContact),
-                SiteMaroonHeader(onLogoTap: _navigateHome),
                 SiteNavBar(
                   categories: widget.categories,
                   activeCategoryId: widget.activeCategoryId,

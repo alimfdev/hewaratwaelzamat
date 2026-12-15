@@ -27,6 +27,7 @@ class AppColors {
   static const Color footerText = Color(0xFFC5AB9B);
   static const Color youtubeRed = Color(0xFFCC181E);
   static const Color facebookBlue = Color(0xFF3B5998);
+  static const Color tiktok = Color(0xFF000000);
   static const Color headingRed = Color(0xFFC62828);
 }
 
