@@ -1,0 +1,14 @@
+{
+  "id": "unk_6ddb95a9859da38b",
+  "revision": 2,
+  "question": "Article text colours extracted from WordPress HTML (arbitrary hex) may stay dark on a dark background; renderer needs a readability rule.",
+  "severity": "medium",
+  "domain": "theme",
+  "status": "resolved",
+  "probes": [
+    "Rendered article headings and inline HTML colours in dark mode on a device (visual check not run on a real phone)"
+  ],
+  "evidence_for": [],
+  "evidence_against": [],
+  "resolution": "Settled in code: HTML-derived colours are stored as parsed, then every heading and rich-text span is passed through AppTheme.adaptContentColor at render time, which keeps light content colours unchanged and lifts dark ones toward warm ivory in dark mode (post_detail_screen.dart lines ~783 and ~901). A unit test confirms dark #2D2D2D is lifted while light stays identical; analyzer and widget tests pass."
+}

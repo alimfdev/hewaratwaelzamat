@@ -153,12 +153,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   child: Text(
                     'الصفحة الرئيسية',
                     style: AppTheme.metaStyle(
+                      AppPalette.of(context),
                       fontSize: 12.5,
-                      color: AppColors.primaryBrown,
+                      color: AppPalette.of(context).accent,
                     ),
                   ),
                 ),
-                const Text('‹', style: TextStyle(color: AppColors.textMeta)),
+                Text(
+                  '‹',
+                  style: TextStyle(color: AppPalette.of(context).textMeta),
+                ),
                 if (primaryCategory != null) ...[
                   InkWell(
                     onTap: () => Navigator.of(context).push(
@@ -173,16 +177,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     child: Text(
                       primaryCategory.name,
                       style: AppTheme.metaStyle(
+                        AppPalette.of(context),
                         fontSize: 12.5,
-                        color: AppColors.primaryBrown,
+                        color: AppPalette.of(context).accent,
                       ),
                     ),
                   ),
-                  const Text('‹', style: TextStyle(color: AppColors.textMeta)),
+                  Text(
+                    '‹',
+                    style: TextStyle(color: AppPalette.of(context).textMeta),
+                  ),
                 ],
                 Text(
                   post.title,
-                  style: AppTheme.metaStyle(fontSize: 12.5),
+                  style: AppTheme.metaStyle(
+                    AppPalette.of(context),
+                    fontSize: 12.5,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -195,8 +206,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(color: AppColors.borderLight),
+              color: AppPalette.of(context).cardWhite,
+              border: Border.all(color: AppPalette.of(context).borderLight),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -216,7 +227,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     Text(
                       post.featuredCaption!,
                       textAlign: TextAlign.center,
-                      style: AppTheme.metaStyle(fontSize: 13),
+                      style: AppTheme.metaStyle(
+                        AppPalette.of(context),
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -225,7 +239,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: Container(
-                    color: AppColors.primaryBrown,
+                    color: AppPalette.of(context).primaryBrown,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 4,
@@ -233,6 +247,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     child: Text(
                       post.primaryCategoryName,
                       style: AppTheme.metaStyle(
+                        AppPalette.of(context),
                         fontSize: 11.5,
                         color: Colors.white,
                       ),
@@ -244,8 +259,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 SelectableText(
                   post.title,
                   style: AppTheme.headingStyle(
+                    AppPalette.of(context),
                     fontSize: 23,
-                    color: AppColors.textPrimary,
+                    color: AppPalette.of(context).textPrimary,
                     height: 1.45,
                   ),
                 ),
@@ -255,18 +271,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   children: [
                     CircleAvatar(
                       radius: 13,
-                      backgroundColor: AppColors.placeholderBg,
-                      child: const Icon(
+                      backgroundColor: AppPalette.of(context).placeholderBg,
+                      child: Icon(
                         Icons.person,
                         size: 16,
-                        color: AppColors.textMeta,
+                        color: AppPalette.of(context).textMeta,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'بواسطة ${post.authorName}  —  آخر تحديث ${HtmlContentParser.formatArabicDate(post.modified)}',
-                        style: AppTheme.metaStyle(fontSize: 12.5),
+                        style: AppTheme.metaStyle(
+                          AppPalette.of(context),
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
                   ],
@@ -289,7 +308,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 else
                   SelectableText(
                     post.excerpt,
-                    style: AppTheme.bodyStyle(fontSize: 16, height: 1.95),
+                    style: AppTheme.bodyStyle(
+                      AppPalette.of(context),
+                      fontSize: 16,
+                      height: 1.95,
+                    ),
                   ),
 
                 // Tag Chips
@@ -306,8 +329,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceIvory,
-                            border: Border.all(color: AppColors.tagBorder),
+                            color: AppPalette.of(context).surfaceIvory,
+                            border: Border.all(
+                              color: AppPalette.of(context).tagBorder,
+                            ),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
@@ -316,8 +341,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               Container(
                                 width: 18,
                                 height: 18,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.primaryBrown,
+                                decoration: BoxDecoration(
+                                  color: AppPalette.of(context).primaryBrown,
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(
@@ -327,11 +352,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                tag.name,
-                                style: AppTheme.metaStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textPrimary,
+                              Expanded(
+                                child: Text(
+                                  tag.name,
+                                  style: AppTheme.metaStyle(
+                                    AppPalette.of(context),
+                                    fontSize: 12,
+                                    color: AppPalette.of(context).textPrimary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -355,14 +383,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceIvory,
-                    border: Border.all(color: AppColors.borderLight),
+                    color: AppPalette.of(context).surfaceIvory,
+                    border: Border.all(
+                      color: AppPalette.of(context).borderLight,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const CircleAvatar(
+                      CircleAvatar(
                         radius: 26,
-                        backgroundColor: AppColors.primaryBrown,
+                        backgroundColor: AppPalette.of(context).primaryBrown,
                         child: Icon(Icons.menu_book, color: Colors.white),
                       ),
                       const SizedBox(width: 14),
@@ -372,12 +402,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           children: [
                             Text(
                               post.authorName,
-                              style: AppTheme.headingStyle(fontSize: 15),
+                              style: AppTheme.headingStyle(
+                                AppPalette.of(context),
+                                fontSize: 15,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'موقع حوارات وإلزامات — أبحاث علمية ومناظرات موثقة',
-                              style: AppTheme.metaStyle(fontSize: 12.5),
+                              style: AppTheme.metaStyle(
+                                AppPalette.of(context),
+                                fontSize: 12.5,
+                              ),
                             ),
                           ],
                         ),
@@ -411,7 +447,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   children: [
                                     Text(
                                       '→ السابق بوست',
-                                      style: AppTheme.metaStyle(fontSize: 12),
+                                      style: AppTheme.metaStyle(
+                                        AppPalette.of(context),
+                                        fontSize: 12,
+                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
@@ -419,6 +458,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTheme.headingStyle(
+                                        AppPalette.of(context),
                                         fontSize: 13.5,
                                       ),
                                     ),
@@ -447,7 +487,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   children: [
                                     Text(
                                       'القادم بوست ←',
-                                      style: AppTheme.metaStyle(fontSize: 12),
+                                      style: AppTheme.metaStyle(
+                                        AppPalette.of(context),
+                                        fontSize: 12,
+                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
@@ -456,6 +499,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTheme.headingStyle(
+                                        AppPalette.of(context),
                                         fontSize: 13.5,
                                       ),
                                     ),
@@ -478,8 +522,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                border: Border.all(color: AppColors.borderLight),
+                color: AppPalette.of(context).cardWhite,
+                border: Border.all(color: AppPalette.of(context).borderLight),
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -522,8 +566,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                border: Border.all(color: AppColors.borderLight),
+                color: AppPalette.of(context).cardWhite,
+                border: Border.all(color: AppPalette.of(context).borderLight),
               ),
               child: Column(
                 children: [
@@ -532,8 +576,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceIvory,
-                        border: Border.all(color: AppColors.borderLight),
+                        color: AppPalette.of(context).surfaceIvory,
+                        border: Border.all(
+                          color: AppPalette.of(context).borderLight,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -543,11 +589,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             children: [
                               Text(
                                 c.authorName,
-                                style: AppTheme.headingStyle(fontSize: 13.5),
+                                style: AppTheme.headingStyle(
+                                  AppPalette.of(context),
+                                  fontSize: 13.5,
+                                ),
                               ),
                               Text(
                                 HtmlContentParser.formatArabicDate(c.date),
-                                style: AppTheme.metaStyle(fontSize: 11.5),
+                                style: AppTheme.metaStyle(
+                                  AppPalette.of(context),
+                                  fontSize: 11.5,
+                                ),
                               ),
                             ],
                           ),
@@ -555,6 +607,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           Text(
                             c.content,
                             style: AppTheme.bodyStyle(
+                              AppPalette.of(context),
                               fontSize: 14,
                               height: 1.65,
                             ),
@@ -573,8 +626,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(color: AppColors.borderLight),
+              color: AppPalette.of(context).cardWhite,
+              border: Border.all(color: AppPalette.of(context).borderLight),
             ),
             child: Form(
               key: _formKey,
@@ -584,7 +637,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   Text(
                     'لن يتم نشر عنوان بريدك الإلكتروني.',
                     textAlign: TextAlign.center,
-                    style: AppTheme.metaStyle(fontSize: 13),
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -672,10 +728,10 @@ class _ShareBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: AppColors.borderLight),
-          bottom: BorderSide(color: AppColors.borderLight),
+          top: BorderSide(color: AppPalette.of(context).borderLight),
+          bottom: BorderSide(color: AppPalette.of(context).borderLight),
         ),
       ),
       child: Row(
@@ -689,13 +745,19 @@ class _ShareBar extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.share,
                     size: 16,
-                    color: AppColors.textPrimary,
+                    color: AppPalette.of(context).textPrimary,
                   ),
                   const SizedBox(width: 6),
-                  Text('شارك', style: AppTheme.headingStyle(fontSize: 13)),
+                  Text(
+                    'شارك',
+                    style: AppTheme.headingStyle(
+                      AppPalette.of(context),
+                      fontSize: 13,
+                    ),
+                  ),
                 ],
               ),
               _ShareActionChip(
@@ -713,23 +775,24 @@ class _ShareBar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.borderLight),
-              color: Colors.white,
+              border: Border.all(color: AppPalette.of(context).borderLight),
+              color: AppPalette.of(context).cardWhite,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.chat_bubble,
                   size: 13,
-                  color: AppColors.textPrimary,
+                  color: AppPalette.of(context).textPrimary,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   '$commentCount',
                   style: AppTheme.metaStyle(
+                    AppPalette.of(context),
                     fontSize: 12,
-                    color: AppColors.textPrimary,
+                    color: AppPalette.of(context).textPrimary,
                   ),
                 ),
               ],
@@ -757,7 +820,7 @@ class _ShareActionChip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        color: AppColors.primaryBrown,
+        color: AppPalette.of(context).primaryBrown,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -766,7 +829,11 @@ class _ShareActionChip extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               label,
-              style: AppTheme.metaStyle(fontSize: 11.5, color: Colors.white),
+              style: AppTheme.metaStyle(
+                AppPalette.of(context),
+                fontSize: 11.5,
+                color: Colors.white,
+              ),
             ),
           ],
         ),
@@ -789,8 +856,12 @@ class _ArticleBlockWidget extends StatelessWidget {
           child: SelectableText(
             block.text,
             style: AppTheme.headingStyle(
+              AppPalette.of(context),
               fontSize: block.headingLevel <= 2 ? 19 : 17,
-              color: block.color ?? AppColors.headingRed,
+              color: AppTheme.adaptContentColor(
+                block.color ?? AppPalette.of(context).headingRed,
+                AppPalette.of(context),
+              ),
               height: 1.5,
             ),
           ),
@@ -799,17 +870,18 @@ class _ArticleBlockWidget extends StatelessWidget {
         return Container(
           margin: const EdgeInsets.symmetric(vertical: 10),
           padding: const EdgeInsets.all(14),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceIvory,
+          decoration: BoxDecoration(
+            color: AppPalette.of(context).surfaceIvory,
             border: Border(
-              right: BorderSide(color: AppColors.primaryBrown, width: 4),
+              right: BorderSide(color: AppPalette.of(context).accent, width: 4),
             ),
           ),
           child: SelectableText(
             block.text,
             style: AppTheme.bodyStyle(
+              AppPalette.of(context),
               fontSize: 15.5,
-              color: AppColors.textPrimary,
+              color: AppPalette.of(context).textPrimary,
               height: 1.85,
             ),
           ),
@@ -827,7 +899,13 @@ class _ArticleBlockWidget extends StatelessWidget {
                 ),
               if (block.caption != null) ...[
                 const SizedBox(height: 6),
-                Text(block.caption!, style: AppTheme.metaStyle(fontSize: 12)),
+                Text(
+                  block.caption!,
+                  style: AppTheme.metaStyle(
+                    AppPalette.of(context),
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ],
           ),
@@ -837,14 +915,14 @@ class _ArticleBlockWidget extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 12),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.footerSocialBg,
+            color: AppPalette.of(context).footerSocialBg,
             borderRadius: BorderRadius.circular(2),
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.play_circle_fill,
-                color: AppColors.youtubeRed,
+                color: AppPalette.of(context).youtubeRed,
                 size: 36,
               ),
               const SizedBox(width: 12),
@@ -852,6 +930,7 @@ class _ArticleBlockWidget extends StatelessWidget {
                 child: Text(
                   block.text,
                   style: AppTheme.headingStyle(
+                    AppPalette.of(context),
                     fontSize: 14,
                     color: Colors.white,
                   ),
@@ -871,12 +950,12 @@ class _ArticleBlockWidget extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 10),
                 child: Icon(
                   Icons.circle,
                   size: 6,
-                  color: AppColors.primaryBrown,
+                  color: AppPalette.of(context).accent,
                 ),
               ),
               const SizedBox(width: 10),
@@ -896,18 +975,29 @@ class _ArticleBlockWidget extends StatelessWidget {
     if (block.spans.isEmpty) {
       return SelectableText(
         block.text,
-        style: AppTheme.bodyStyle(fontSize: 16, height: 1.95),
+        style: AppTheme.bodyStyle(
+          AppPalette.of(context),
+          fontSize: 16,
+          height: 1.95,
+        ),
       );
     }
     return SelectableText.rich(
       TextSpan(
-        style: AppTheme.bodyStyle(fontSize: 16, height: 1.95),
+        style: AppTheme.bodyStyle(
+          AppPalette.of(context),
+          fontSize: 16,
+          height: 1.95,
+        ),
         children: [
           for (final span in block.spans)
             TextSpan(
               text: span.text,
               style: TextStyle(
-                color: span.color ?? AppColors.textBody,
+                color: AppTheme.adaptContentColor(
+                  span.color ?? AppPalette.of(context).textBody,
+                  AppPalette.of(context),
+                ),
                 fontWeight: span.isBold ? FontWeight.w700 : FontWeight.w500,
                 decoration: span.url != null
                     ? TextDecoration.underline

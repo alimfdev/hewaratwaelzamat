@@ -1,0 +1,60 @@
+{
+  "revision": 9,
+  "brief": {
+    "question": "Add dark mode to this Flutter app: how is theming set up today, and what is the least disruptive way to add a dark theme plus a way to switch it?",
+    "purpose": "Person who doesn't code asked to add dark mode to their Flutter app (hewarat_welzamat).",
+    "targets": [
+      "workspace root (in-place Flutter project)",
+      "lib/",
+      "pubspec.yaml"
+    ],
+    "constraints": [
+      "Work only on//. Within the person's own project folder, in place; change only what the request needs; never start over, delete or replace their work.",
+      "Keep to the stack the project already uses (Flutter/Dart).",
+      "Never start dev servers, watchers or anything that doesn't exit.",
+      "Leave Craft Anything's own records in the workspace untouched.",
+      "Never write outside the project workspace."
+    ],
+    "done_when": "The app runs with a dark theme that can be switched on and off (and follows the phone's setting if appropriate), the build succeeds, and a plain-language summary tells the person what was added."
+  },
+  "plan": [
+    {
+      "title": "Look at how the app's colours and pages are put together",
+      "status": "done",
+      "why": "the theme, all screens and widgets were reviewed"
+    },
+    {
+      "title": "Give the app a light and a dark colour palette",
+      "status": "done",
+      "why": "light stays as before; dark uses warm espresso and gold tones"
+    },
+    {
+      "title": "Make every screen and the navigation follow the chosen palette",
+      "status": "done",
+      "why": "including the article colours, promo banner and contrast fixes"
+    },
+    {
+      "title": "Add the sun/moon switch and follow-the-device option",
+      "status": "done",
+      "why": "button in the navigation bar plus three choices in the side menu, remembered between launches"
+    },
+    {
+      "title": "Check that the app builds and behaves correctly",
+      "status": "done",
+      "why": "analyzer clean, 4 widget/unit tests pass, debug APK builds; Craft Anything checker did not recognise Flutter project type, so build/tests were run directly"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "hyp_1",
+      "claim": "MaterialApp in material_ui 1.11.1 supports darkTheme + themeMode (ThemeMode.system/light/dark), and ThemeData supports extensions, so a dark look can be added alongside the existing light one.",
+      "status": "testing",
+      "supporting": [],
+      "contradicting": [],
+      "notes": []
+    }
+  ],
+  "findings": [],
+  "handoff": "Dark mode implemented and verified directly. Files changed: lib/theme/app_theme.dart (AppPalette light/dark ThemeExtension tokens incl. accent, amberText, promoBannerStart/End, adaptContentColor), lib/theme/appearance.dart (AppearanceMode/Store/Scope with shared_preferences), lib/main.dart (theme/darkTheme/themeMode, restore + persistence, race guard, system overlay style), all screens/widgets use AppPalette.of(context); foreground icons/breadcrumbs use palette.accent, promo amber text uses amberText, light promo banner gradient and blue promo icon restored to original colours. SiteNavBar has AppearanceToggleButton; drawer has three-way appearance tiles. Fixed pre-existing footer social tile overflow and stale smoke-test expectation; added test/dark_mode_test.dart. Verification: flutter analyze clean; flutter test 4/4 pass; flutter build apk --debug succeeded (Gradle warning about shared_preferences_android KGP only). rebuild_check did not run build/tests because craft.json stack metadata is wrong (Rust+egui) and cannot be edited by builder; direct commands were used instead. Remaining unknown: visual/device check of dark theme and persistence on a real phone. Leftover scratch scripts live in build/ (ignored).",
+  "updated": "2026-12-15T17:44:54Z"
+}

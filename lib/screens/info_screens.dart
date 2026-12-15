@@ -29,20 +29,20 @@ class AboutScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(color: AppColors.borderLight),
+              color: AppPalette.of(context).cardWhite,
+              border: Border.all(color: AppPalette.of(context).borderLight),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'موقع حوارات وإلزامات',
-                  style: AppTheme.headingStyle(fontSize: 21),
+                  style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 21),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'منصة علمية وبحثية متخصصة في الحوار السني الشيعي، وعلم الحديث والرجال، وتوثيق المصادر والكتب والوثائق، والرد على الشبهات بأسلوب علمي موثق.',
-                  style: AppTheme.bodyStyle(fontSize: 16, height: 1.9),
+                  style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 16, height: 1.9),
                 ),
                 const SizedBox(height: 16),
                 Wrap(
@@ -123,8 +123,8 @@ class _ContactScreenState extends State<ContactScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(color: AppColors.borderLight),
+              color: AppPalette.of(context).cardWhite,
+              border: Border.all(color: AppPalette.of(context).borderLight),
             ),
             child: Form(
               key: _formKey,
@@ -133,7 +133,7 @@ class _ContactScreenState extends State<ContactScreen> {
                 children: [
                   Text(
                     'للاستفسارات والاقتراحات والمراسلات العلمية:',
-                    style: AppTheme.bodyStyle(fontSize: 15),
+                    style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 15),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(

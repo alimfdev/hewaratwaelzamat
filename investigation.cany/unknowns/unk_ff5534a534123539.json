@@ -1,0 +1,14 @@
+{
+  "id": "unk_ff5534a534123539",
+  "revision": 2,
+  "question": "What exact dark colours look right for this app's parchment/maroon/brown identity? No original dark design exists to copy.",
+  "severity": "low",
+  "domain": "theme",
+  "status": "resolved",
+  "probes": [
+    "Paint/run the app in dark mode and inspect contrast on section bars, breadcrumbs and article text"
+  ],
+  "evidence_for": [],
+  "evidence_against": [],
+  "resolution": "No original dark design exists to copy, so the builder chose a warm espresso surface palette (#0E0B09 background, #17130F surface, #221C17 cards, maroon header kept) with a lighter tan accent (#CE9A6A) for text/icons and gold (#E3A94E) highlights. Contrast ratios computed: textPrimary/card 14.0:1, body/card 12.6:1, meta/card 7.0:1, accent/card 6.8:1, white on brown fill 6.4:1, all above WCAG AA. This is an estimate of taste, not copied from a source."
+}

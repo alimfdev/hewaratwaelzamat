@@ -78,8 +78,8 @@ class _SearchScreenState extends State<SearchScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(color: AppColors.borderLight),
+              color: AppPalette.of(context).cardWhite,
+              border: Border.all(color: AppPalette.of(context).borderLight),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,9 +111,9 @@ class _SearchScreenState extends State<SearchScreen> {
                   children: [
                     for (final s in suggestions)
                       ActionChip(
-                        label: Text(s, style: AppTheme.metaStyle(fontSize: 12)),
-                        backgroundColor: AppColors.surfaceIvory,
-                        side: const BorderSide(color: AppColors.borderLight),
+                        label: Text(s, style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12)),
+                        backgroundColor: AppPalette.of(context).surfaceIvory,
+                        side: BorderSide(color: AppPalette.of(context).borderLight),
                         onPressed: () {
                           _controller.text = s;
                           _runSearch(s);
@@ -123,11 +123,11 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
                 const SizedBox(height: 20),
                 if (_loading)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 40),
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: AppColors.primaryBrown,
+                        color: AppPalette.of(context).accent,
                       ),
                     ),
                   )
@@ -135,7 +135,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   Center(
                     child: Text(
                       _error!,
-                      style: AppTheme.bodyStyle(fontSize: 14),
+                      style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 14),
                     ),
                   )
                 else if (_hasSearched && _results.isEmpty)
@@ -144,7 +144,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: Center(
                       child: Text(
                         'لم يتم العثور على نتائج مطابقة.',
-                        style: AppTheme.bodyStyle(fontSize: 15),
+                        style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 15),
                       ),
                     ),
                   )

@@ -85,16 +85,15 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
                   onTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
                   child: Text(
                     'الصفحة الرئيسية',
-                    style: AppTheme.metaStyle(
-                      fontSize: 12.5,
-                      color: AppColors.primaryBrown,
+                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12.5,
+                      color: AppPalette.of(context).accent,
                     ),
                   ),
                 ),
-                const Text('‹', style: TextStyle(color: AppColors.textMeta)),
+                Text('‹', style: TextStyle(color: AppPalette.of(context).textMeta)),
                 Text(
                   widget.category.name,
-                  style: AppTheme.metaStyle(fontSize: 12.5),
+                  style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12.5),
                 ),
               ],
             ),
@@ -106,15 +105,15 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(color: AppColors.borderLight),
+              color: AppPalette.of(context).cardWhite,
+              border: Border.all(color: AppPalette.of(context).borderLight),
             ),
             child: _loading
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.symmetric(vertical: 60),
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: AppColors.primaryBrown,
+                        color: AppPalette.of(context).accent,
                       ),
                     ),
                   )
@@ -125,7 +124,7 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
                       children: [
                         Text(
                           _error!,
-                          style: AppTheme.bodyStyle(fontSize: 14),
+                          style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 14),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
@@ -142,7 +141,7 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
                     child: Center(
                       child: Text(
                         'لا توجد مقالات في هذا القسم.',
-                        style: AppTheme.bodyStyle(fontSize: 15),
+                        style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 15),
                       ),
                     ),
                   )
@@ -227,9 +226,9 @@ class _PaginationBar extends StatelessWidget {
           ),
         for (var i = 0; i < sorted.length; i++) ...[
           if (i > 0 && sorted[i] - sorted[i - 1] > 1)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Text('...', style: TextStyle(color: AppColors.textMeta)),
+              child: Text('...', style: TextStyle(color: AppPalette.of(context).textMeta)),
             ),
           _PageButton(
             label: '${sorted[i]}',
@@ -265,16 +264,15 @@ class _PageButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.primaryBrown : AppColors.surfaceIvory,
+          color: isActive ? AppPalette.of(context).primaryBrown : AppPalette.of(context).surfaceIvory,
           border: Border.all(
-            color: isActive ? AppColors.primaryBrown : AppColors.borderLight,
+            color: isActive ? AppPalette.of(context).primaryBrown : AppPalette.of(context).borderLight,
           ),
         ),
         child: Text(
           label,
-          style: AppTheme.metaStyle(
-            fontSize: 12.5,
-            color: isActive ? Colors.white : AppColors.textPrimary,
+          style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12.5,
+            color: isActive ? Colors.white : AppPalette.of(context).textPrimary,
           ),
         ),
       ),

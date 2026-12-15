@@ -128,7 +128,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
           constraints: const BoxConstraints(maxWidth: 1280),
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.surfaceIvory,
+              color: AppPalette.of(context).surfaceIvory,
               boxShadow: width >= 900
                   ? [
                       BoxShadow(
@@ -168,7 +168,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: AppColors.parchmentBg,
+      backgroundColor: AppPalette.of(context).parchmentBg,
       drawer: SiteDrawer(
         categories: widget.categories,
         onHomeTap: _navigateHome,
@@ -180,7 +180,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
       body: SafeArea(
         child: widget.onRefresh != null
             ? RefreshIndicator(
-                color: AppColors.primaryBrown,
+                color: AppPalette.of(context).accent,
                 onRefresh: widget.onRefresh!,
                 child: content,
               )
@@ -193,7 +193,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
               child: FloatingActionButton(
                 heroTag: null,
                 onPressed: _scrollToTop,
-                backgroundColor: AppColors.primaryBrown,
+                backgroundColor: AppPalette.of(context).primaryBrown,
                 foregroundColor: Colors.white,
                 elevation: 2,
                 shape: RoundedRectangleBorder(

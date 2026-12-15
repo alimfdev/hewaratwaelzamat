@@ -199,8 +199,8 @@ class _HomeScreenState extends State<HomeScreen> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.goldAccent.withValues(alpha: 0.16),
-                border: Border.all(color: AppColors.goldAccent),
+                color: AppPalette.of(context).goldAccent.withValues(alpha: 0.16),
+                border: Border.all(color: AppPalette.of(context).goldAccent),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -208,9 +208,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: Text(
                       'وضع المعاينة المحلية (بيانات نموذجية من الموقع)',
-                      style: AppTheme.metaStyle(
-                        fontSize: 12,
-                        color: AppColors.textPrimary,
+                      style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12,
+                        color: AppPalette.of(context).textPrimary,
                       ),
                     ),
                   ),
@@ -226,10 +225,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           if (_loading)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 80),
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.primaryBrown),
+                child: CircularProgressIndicator(color: AppPalette.of(context).accent),
               ),
             )
           else if (_errorMessage != null)
@@ -367,8 +366,8 @@ class _HomeScreenState extends State<HomeScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(color: AppColors.borderLight),
+              color: AppPalette.of(context).cardWhite,
+              border: Border.all(color: AppPalette.of(context).borderLight),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -420,14 +419,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border.all(color: AppColors.borderLight),
+        color: AppPalette.of(context).cardWhite,
+        border: Border.all(color: AppPalette.of(context).borderLight),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: AppColors.primaryBrown,
+            color: AppPalette.of(context).primaryBrown,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -445,7 +444,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         border: Border(
                           bottom: BorderSide(
                             color: selected
-                                ? AppColors.goldAccent
+                                ? AppPalette.of(context).goldAccent
                                 : Colors.transparent,
                             width: 3,
                           ),
@@ -453,8 +452,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: Text(
                         tabTitles[i],
-                        style: AppTheme.headingStyle(
-                          fontSize: 14,
+                        style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 14,
                           fontWeight: selected
                               ? FontWeight.w700
                               : FontWeight.w500,
@@ -478,7 +476,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Center(
                       child: Text(
                         'لا توجد منشورات في هذا التبويب حالياً.',
-                        style: AppTheme.metaStyle(fontSize: 13),
+                        style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 13),
                       ),
                     ),
                   )
@@ -527,8 +525,8 @@ class _HomeScreenState extends State<HomeScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            border: Border.all(color: AppColors.borderLight),
+            color: AppPalette.of(context).cardWhite,
+            border: Border.all(color: AppPalette.of(context).borderLight),
           ),
           child: Wrap(
             spacing: 10,
@@ -553,8 +551,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceIvory,
-                      border: Border.all(color: AppColors.borderLight),
+                      color: AppPalette.of(context).surfaceIvory,
+                      border: Border.all(color: AppPalette.of(context).borderLight),
                       borderRadius: BorderRadius.circular(2),
                     ),
                     child: Row(
@@ -562,9 +560,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           cat.name,
-                          style: AppTheme.headingStyle(
-                            fontSize: 13.5,
-                            color: AppColors.textPrimary,
+                          style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 13.5,
+                            color: AppPalette.of(context).textPrimary,
                             height: 1.2,
                           ),
                         ),
@@ -574,11 +571,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             horizontal: 7,
                             vertical: 2,
                           ),
-                          color: AppColors.primaryBrown,
+                          color: AppPalette.of(context).primaryBrown,
                           child: Text(
                             '${cat.count}',
-                            style: AppTheme.metaStyle(
-                              fontSize: 11,
+                            style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
                               color: Colors.white,
                             ),
                           ),
@@ -612,8 +608,8 @@ class _CategoryShowcaseBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border.all(color: AppColors.borderLight),
+        color: AppPalette.of(context).cardWhite,
+        border: Border.all(color: AppPalette.of(context).borderLight),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -627,7 +623,7 @@ class _CategoryShowcaseBlock extends StatelessWidget {
                     child: Center(
                       child: Text(
                         'لا توجد مقالات متاحة حالياً.',
-                        style: AppTheme.metaStyle(fontSize: 13),
+                        style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 13),
                       ),
                     ),
                   )
@@ -692,22 +688,22 @@ class _ErrorStateBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border.all(color: AppColors.borderLight),
+        color: AppPalette.of(context).cardWhite,
+        border: Border.all(color: AppPalette.of(context).borderLight),
       ),
       child: Column(
         children: [
-          const Icon(Icons.wifi_off, size: 44, color: AppColors.primaryBrown),
+          Icon(Icons.wifi_off, size: 44, color: AppPalette.of(context).accent),
           const SizedBox(height: 12),
           Text(
             'تعذر الاتصال بموقع حوارات وإلزامات',
-            style: AppTheme.headingStyle(fontSize: 17),
+            style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 17),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
             message,
-            style: AppTheme.metaStyle(fontSize: 13),
+            style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 13),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),

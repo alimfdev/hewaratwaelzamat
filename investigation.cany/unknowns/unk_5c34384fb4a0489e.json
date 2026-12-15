@@ -1,0 +1,13 @@
+{
+  "id": "unk_5c34384fb4a0489e",
+  "revision": 1,
+  "question": "Does the dark theme look right on a real phone (including Android status/navigation bar icons and the saved appearance choice surviving a full app restart)?",
+  "severity": "low",
+  "domain": "theme",
+  "status": "open",
+  "probes": [
+    "Install the built app on a phone or emulator, switch to dark, rotate through home/article/search/drawer, force-close and reopen the app to confirm the saved choice is restored"
+  ],
+  "evidence_for": [],
+  "evidence_against": []
+}

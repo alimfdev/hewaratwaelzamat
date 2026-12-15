@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(HewaratApp(repository: SampleBlogData()));
     await tester.pumpAndSettle();
 
-    // Verify that main title text is rendered.
-    expect(find.text('موقع حوارات وإلزامات'), findsWidgets);
+    // Verify that the page chrome (footer carries the site title) is rendered.
+    expect(find.textContaining('موقع حوارات وإلزامات'), findsWidgets);
   });
 }
