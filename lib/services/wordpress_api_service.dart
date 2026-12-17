@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:http/http.dart' as http;
 
 import '../models/blog_models.dart';
+import '../utils/arabic_search_utils.dart';
 import '../utils/html_content_parser.dart';
 
 /// Repository contract for fetching categories, posts, and comments.
@@ -86,6 +87,15 @@ class WordPressApiService implements BlogRepository {
     int? categoryId,
     String? search,
   }) async {
+    if (search != null && search.trim().isNotEmpty) {
+      return _fetchPostsWithSearch(
+        page: page,
+        perPage: perPage,
+        categoryId: categoryId,
+        searchQuery: search.trim(),
+      );
+    }
+
     final params = <String, String>{
       '_embed': '1',
       'page': '$page',
@@ -93,9 +103,6 @@ class WordPressApiService implements BlogRepository {
     };
     if (categoryId != null) {
       params['categories'] = '$categoryId';
-    }
-    if (search != null && search.trim().isNotEmpty) {
-      params['search'] = search.trim();
     }
 
     final uri = Uri.parse('$baseUrl/posts').replace(queryParameters: params);
@@ -123,6 +130,94 @@ class WordPressApiService implements BlogRepository {
       posts: posts,
       totalPages: totalPages,
       totalPosts: totalPosts,
+      currentPage: page,
+    );
+  }
+
+  Future<PagedPosts> _fetchPostsWithSearch({
+    required int page,
+    required int perPage,
+    int? categoryId,
+    required String searchQuery,
+  }) async {
+    final variants = ArabicSearchUtils.generateSearchVariants(searchQuery);
+    final seenIds = <int>{};
+    final allPosts = <BlogPost>[];
+    int maxTotalPages = 1;
+    int maxTotalPosts = 0;
+
+    final requests = variants.take(5).map((queryVariant) async {
+      final params = <String, String>{
+        '_embed': '1',
+        'page': '$page',
+        'per_page': '$perPage',
+        'search': queryVariant,
+      };
+      if (categoryId != null) {
+        params['categories'] = '$categoryId';
+      }
+
+      final uri = Uri.parse('$baseUrl/posts').replace(queryParameters: params);
+      try {
+        final response = await _client
+            .get(uri, headers: _headers)
+            .timeout(_timeout);
+        if (response.statusCode == 200) {
+          final pages =
+              int.tryParse(response.headers['x-wp-totalpages'] ?? '1') ?? 1;
+          final total =
+              int.tryParse(response.headers['x-wp-total'] ?? '0') ?? 0;
+          if (pages > maxTotalPages) maxTotalPages = pages;
+          if (total > maxTotalPosts) maxTotalPosts = total;
+
+          final decoded = jsonDecode(response.body) as List<dynamic>;
+          return decoded
+              .map((e) => _parsePost(e as Map<String, dynamic>))
+              .toList();
+        }
+      } catch (_) {}
+      return <BlogPost>[];
+    });
+
+    final resultsList = await Future.wait(requests);
+    for (final postList in resultsList) {
+      for (final post in postList) {
+        if (seenIds.add(post.id)) {
+          allPosts.add(post);
+        }
+      }
+    }
+
+    allPosts.sort((a, b) {
+      final scoreA = ArabicSearchUtils.scoreMatch(
+        a.title,
+        a.excerpt,
+        searchQuery,
+      );
+      final scoreB = ArabicSearchUtils.scoreMatch(
+        b.title,
+        b.excerpt,
+        searchQuery,
+      );
+      return scoreB.compareTo(scoreA);
+    });
+
+    final matchedPosts = allPosts.where((p) {
+      final contentText = p.contentBlocks.map((b) => b.text).join(' ');
+      return ArabicSearchUtils.matches(p.title, searchQuery) ||
+          ArabicSearchUtils.matches(p.excerpt, searchQuery) ||
+          ArabicSearchUtils.matches(contentText, searchQuery) ||
+          p.tags.any((t) => ArabicSearchUtils.matches(t.name, searchQuery));
+    }).toList();
+
+    final finalPosts = matchedPosts.isNotEmpty ? matchedPosts : allPosts;
+
+    return PagedPosts(
+      posts: finalPosts.take(perPage).toList(),
+      totalPages: maxTotalPages,
+      totalPosts: finalPosts.length > maxTotalPosts
+          ? finalPosts.length
+          : maxTotalPosts,
       currentPage: page,
     );
   }
@@ -560,9 +655,19 @@ class SampleBlogData implements BlogRepository {
     }
     if (search != null && search.trim().isNotEmpty) {
       final q = search.trim();
-      filtered = filtered
-          .where((p) => p.title.contains(q) || p.excerpt.contains(q))
-          .toList();
+      filtered = filtered.where((p) {
+        final contentText = p.contentBlocks.map((b) => b.text).join(' ');
+        return ArabicSearchUtils.matches(p.title, q) ||
+            ArabicSearchUtils.matches(p.excerpt, q) ||
+            ArabicSearchUtils.matches(contentText, q) ||
+            p.tags.any((t) => ArabicSearchUtils.matches(t.name, q));
+      }).toList();
+
+      filtered.sort((a, b) {
+        final scoreA = ArabicSearchUtils.scoreMatch(a.title, a.excerpt, q);
+        final scoreB = ArabicSearchUtils.scoreMatch(b.title, b.excerpt, q);
+        return scoreB.compareTo(scoreA);
+      });
     }
     return PagedPosts(
       posts: filtered.take(perPage).toList(),
