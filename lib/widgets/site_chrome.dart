@@ -110,7 +110,10 @@ class _SiteBrandEmblem extends StatelessWidget {
               vertical: compact ? 6 : 12,
             ),
             decoration: BoxDecoration(
-              border: Border.all(color: AppPalette.of(context).goldAccent, width: 1.5),
+              border: Border.all(
+                color: AppPalette.of(context).goldAccent,
+                width: 1.5,
+              ),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Column(
@@ -118,14 +121,18 @@ class _SiteBrandEmblem extends StatelessWidget {
               children: [
                 Text(
                   'حوارات وإلزامات',
-                  style: AppTheme.headingStyle(AppPalette.of(context), fontSize: compact ? 18 : 24,
+                  style: AppTheme.headingStyle(
+                    AppPalette.of(context),
+                    fontSize: compact ? 18 : 24,
                     color: AppPalette.of(context).goldAccent,
                   ),
                 ),
                 if (!compact)
                   Text(
                     'موقع حوارات وإلزامات',
-                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 11,
                       color: AppPalette.of(context).footerText,
                     ),
                   ),
@@ -171,7 +178,9 @@ class _PromoChannelBanner extends StatelessWidget {
           child: Text(
             'على قناة منبر وزيدان  •  ترقبوا المناظرات',
             textAlign: TextAlign.center,
-            style: AppTheme.headingStyle(AppPalette.of(context), fontSize: isCompact ? 14 : 18,
+            style: AppTheme.headingStyle(
+              AppPalette.of(context),
+              fontSize: isCompact ? 14 : 18,
               color: Colors.white,
             ),
           ),
@@ -243,8 +252,10 @@ class SiteNavBar extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          ' حوارات وإلزامات منبر وزيدان',
-                          style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 16,
+                          'منبر وزيدان',
+                          style: AppTheme.headingStyle(
+                            AppPalette.of(context),
+                            fontSize: 16,
                             color: Colors.white,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -379,11 +390,15 @@ class _NavMenuItem extends StatelessWidget {
       child: Container(
         height: 54,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        color: isActive ? AppPalette.of(context).primaryBrown : Colors.transparent,
+        color: isActive
+            ? AppPalette.of(context).primaryBrown
+            : Colors.transparent,
         alignment: Alignment.center,
         child: Text(
           label,
-          style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 13.5,
+          style: AppTheme.headingStyle(
+            AppPalette.of(context),
+            fontSize: 13.5,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
             color: Colors.white,
           ),
@@ -435,7 +450,10 @@ class SiteDrawer extends StatelessWidget {
                   ],
                 ),
                 border: Border(
-                  bottom: BorderSide(color: AppPalette.of(context).goldAccent, width: 1.5),
+                  bottom: BorderSide(
+                    color: AppPalette.of(context).goldAccent,
+                    width: 1.5,
+                  ),
                 ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -469,7 +487,9 @@ class SiteDrawer extends StatelessWidget {
                             children: [
                               Text(
                                 'حوارات وإلزامات',
-                                style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 16,
+                                style: AppTheme.headingStyle(
+                                  AppPalette.of(context),
+                                  fontSize: 16,
                                   color: Colors.white,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -477,7 +497,9 @@ class SiteDrawer extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 'أبحاث - وثائق - حوارات',
-                                style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
+                                style: AppTheme.metaStyle(
+                                  AppPalette.of(context),
+                                  fontSize: 11,
                                   color: AppPalette.of(context).goldAccent,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -523,7 +545,9 @@ class SiteDrawer extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
                       child: Text(
                         'أقسام الموقع',
-                        style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
+                        style: AppTheme.metaStyle(
+                          AppPalette.of(context),
+                          fontSize: 11,
                           color: AppPalette.of(context).textMeta,
                         ),
                       ),
@@ -559,7 +583,10 @@ class SiteDrawer extends StatelessWidget {
                   ),
                   if (AppearanceScope.maybeOf(context) != null) ...[
                     const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                       child: Divider(height: 1),
                     ),
                     Padding(
@@ -593,7 +620,11 @@ class _DrawerAppearanceTiles extends StatelessWidget {
     final scope = AppearanceScope.maybeOf(context);
     if (scope == null) return const SizedBox.shrink();
     const options = [
-      (AppearanceMode.system, 'حسب إعداد الجهاز', Icons.brightness_auto_outlined),
+      (
+        AppearanceMode.system,
+        'حسب إعداد الجهاز',
+        Icons.brightness_auto_outlined,
+      ),
       (AppearanceMode.light, 'فاتح', Icons.light_mode_outlined),
       (AppearanceMode.dark, 'داكن', Icons.dark_mode_outlined),
     ];
@@ -605,7 +636,9 @@ class _DrawerAppearanceTiles extends StatelessWidget {
             dense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 20),
             leading: Icon(
-              scope.mode == mode ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              scope.mode == mode
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
               color: AppPalette.of(context).accent,
               size: 20,
             ),
@@ -614,12 +647,20 @@ class _DrawerAppearanceTiles extends StatelessWidget {
               style: AppTheme.bodyStyle(
                 AppPalette.of(context),
                 fontSize: 14,
-                fontWeight: scope.mode == mode ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: scope.mode == mode
+                    ? FontWeight.w700
+                    : FontWeight.w500,
               ),
             ),
-            trailing: Icon(icon, size: 18, color: AppPalette.of(context).textMeta),
+            trailing: Icon(
+              icon,
+              size: 18,
+              color: AppPalette.of(context).textMeta,
+            ),
             onTap: () => scope.onChanged(mode),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
       ],
     );
@@ -642,7 +683,10 @@ class _DrawerNavTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
       leading: Icon(icon, color: AppPalette.of(context).accent, size: 22),
-      title: Text(label, style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 15)),
+      title: Text(
+        label,
+        style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 15),
+      ),
       onTap: onTap,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     );
@@ -667,7 +711,11 @@ class _DrawerCategoryTile extends StatelessWidget {
       ),
       title: Text(
         category.name,
-        style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 14, height: 1.4),
+        style: AppTheme.bodyStyle(
+          AppPalette.of(context),
+          fontSize: 14,
+          height: 1.4,
+        ),
       ),
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -677,7 +725,9 @@ class _DrawerCategoryTile extends StatelessWidget {
         ),
         child: Text(
           '${category.count}',
-          style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
+          style: AppTheme.metaStyle(
+            AppPalette.of(context),
+            fontSize: 11,
             color: AppPalette.of(context).accent,
           ),
         ),
@@ -703,10 +753,10 @@ class MinbarPromoBanner extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-            AppPalette.of(context).promoCardStart,
-            AppPalette.of(context).promoCardMid,
-            AppPalette.of(context).promoCardEnd,
-          ],
+              AppPalette.of(context).promoCardStart,
+              AppPalette.of(context).promoCardMid,
+              AppPalette.of(context).promoCardEnd,
+            ],
           ),
           border: Border.all(color: AppPalette.of(context).borderLight),
           borderRadius: BorderRadius.circular(2),
@@ -734,7 +784,9 @@ class MinbarPromoBanner extends StatelessWidget {
                 children: [
                   Text(
                     'منبر الحوزة للرد على الشيعة الإثناعشرية',
-                    style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 14,
+                    style: AppTheme.headingStyle(
+                      AppPalette.of(context),
+                      fontSize: 14,
                       color: AppPalette.of(context).textPrimary,
                       height: 1.3,
                     ),
@@ -746,7 +798,9 @@ class MinbarPromoBanner extends StatelessWidget {
                       Flexible(
                         child: Text(
                           'محاور سني بالذكاء الاصطناعي',
-                          style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12.5,
+                          style: AppTheme.metaStyle(
+                            AppPalette.of(context),
+                            fontSize: 12.5,
                             color: AppPalette.of(context).amberText,
                           ),
                         ),
@@ -754,7 +808,9 @@ class MinbarPromoBanner extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         'اضغط هنا',
-                        style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 12.5,
+                        style: AppTheme.headingStyle(
+                          AppPalette.of(context),
+                          fontSize: 12.5,
                           color: AppPalette.of(context).headingRed,
                           height: 1.2,
                         ),
@@ -790,7 +846,9 @@ class SectionHeaderBar extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 15,
+              style: AppTheme.headingStyle(
+                AppPalette.of(context),
+                fontSize: 15,
                 color: Colors.white,
                 height: 1.3,
               ),
@@ -802,7 +860,9 @@ class SectionHeaderBar extends StatelessWidget {
               onTap: onViewAll,
               child: Text(
                 'عرض الكل',
-                style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12,
+                style: AppTheme.metaStyle(
+                  AppPalette.of(context),
+                  fontSize: 12,
                   color: Colors.white.withValues(alpha: 0.9),
                 ),
               ),
@@ -859,7 +919,9 @@ class SiteFooter extends StatelessWidget {
           child: Text(
             '© ${DateTime.now().year} - موقع حوارات وإلزامات. All Rights Reserved.',
             textAlign: TextAlign.center,
-            style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12,
+            style: AppTheme.metaStyle(
+              AppPalette.of(context),
+              fontSize: 12,
               color: AppPalette.of(context).footerText,
             ),
           ),
@@ -912,7 +974,9 @@ class _SocialBannerTile extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 14,
+                    style: AppTheme.headingStyle(
+                      AppPalette.of(context),
+                      fontSize: 14,
                       color: Colors.white,
                       height: 1.2,
                     ),
@@ -921,7 +985,9 @@ class _SocialBannerTile extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11.5,
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 11.5,
                       color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),

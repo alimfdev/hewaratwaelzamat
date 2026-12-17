@@ -369,7 +369,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 20),
+                // const SizedBox(height: 20),
                 _ShareBar(
                   commentCount: _comments.isNotEmpty
                       ? _comments.length
@@ -377,50 +377,50 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   onCopyLink: _copyPostLink,
                   onOpenBrowser: () => launchExternalUrl(context, post.link),
                 ),
-                const SizedBox(height: 20),
+                // const SizedBox(height: 20),
 
                 // Author Box
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppPalette.of(context).surfaceIvory,
-                    border: Border.all(
-                      color: AppPalette.of(context).borderLight,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 26,
-                        backgroundColor: AppPalette.of(context).primaryBrown,
-                        child: Icon(Icons.menu_book, color: Colors.white),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              post.authorName,
-                              style: AppTheme.headingStyle(
-                                AppPalette.of(context),
-                                fontSize: 15,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'موقع حوارات وإلزامات — أبحاث علمية ومناظرات موثقة',
-                              style: AppTheme.metaStyle(
-                                AppPalette.of(context),
-                                fontSize: 12.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                // Container(
+                //   padding: const EdgeInsets.all(14),
+                //   decoration: BoxDecoration(
+                //     color: AppPalette.of(context).surfaceIvory,
+                //     border: Border.all(
+                //       color: AppPalette.of(context).borderLight,
+                //     ),
+                //   ),
+                //   child: Row(
+                //     children: [
+                //       CircleAvatar(
+                //         radius: 26,
+                //         backgroundColor: AppPalette.of(context).primaryBrown,
+                //         child: Icon(Icons.menu_book, color: Colors.white),
+                //       ),
+                //       const SizedBox(width: 14),
+                //       Expanded(
+                //         child: Column(
+                //           crossAxisAlignment: CrossAxisAlignment.start,
+                //           children: [
+                //             Text(
+                //               post.authorName,
+                //               style: AppTheme.headingStyle(
+                //                 AppPalette.of(context),
+                //                 fontSize: 15,
+                //               ),
+                //             ),
+                //             const SizedBox(height: 4),
+                //             Text(
+                //               'موقع حوارات وإلزامات — أبحاث علمية ومناظرات موثقة',
+                //               style: AppTheme.metaStyle(
+                //                 AppPalette.of(context),
+                //                 fontSize: 12.5,
+                //               ),
+                //             ),
+                //           ],
+                //         ),
+                //       ),
+                //     ],
+                //   ),
+                // ),
 
                 // Prev / Next Post Navigation
                 if (prevPost != null || nextPost != null) ...[
@@ -446,7 +446,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '→ السابق بوست',
+                                      '→ السابق ',
                                       style: AppTheme.metaStyle(
                                         AppPalette.of(context),
                                         fontSize: 12,
@@ -486,7 +486,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      'القادم بوست ←',
+                                      'التالي ←',
                                       style: AppTheme.metaStyle(
                                         AppPalette.of(context),
                                         fontSize: 12,
