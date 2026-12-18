@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models/blog_models.dart';
 import '../services/wordpress_api_service.dart';
@@ -86,6 +88,141 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('تم نسخ رابط المقال')));
+  }
+
+  Future<void> _sharePost() async {
+    final title = widget.post.title;
+    final link = widget.post.link;
+
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(text: '$title\n\n$link', subject: title),
+      );
+      if (result.status == ShareResultStatus.unavailable) {
+        if (!mounted) return;
+        _showShareOptions();
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showShareOptions();
+    }
+  }
+
+  void _showShareOptions() {
+    final title = widget.post.title;
+    final link = widget.post.link;
+    final encodedLink = Uri.encodeComponent(link);
+    final encodedTitle = Uri.encodeComponent(title);
+    final encodedText = Uri.encodeComponent('$title\n$link');
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppPalette.of(context).cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.share_rounded,
+                      color: AppPalette.of(context).primaryBrown,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'مشاركة المقال',
+                      style: AppTheme.headingStyle(
+                        AppPalette.of(context),
+                        fontSize: 16,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  alignment: WrapAlignment.spaceAround,
+                  children: [
+                    _ShareOptionTile(
+                      icon: FontAwesomeIcons.whatsapp,
+                      label: 'واتساب',
+                      color: const Color(0xFF25D366),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        launchExternalUrl(
+                          context,
+                          'https://api.whatsapp.com/send?text=$encodedText',
+                        );
+                      },
+                    ),
+                    _ShareOptionTile(
+                      icon: FontAwesomeIcons.telegram,
+                      label: 'تلغرام',
+                      color: const Color(0xFF0088CC),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        launchExternalUrl(
+                          context,
+                          'https://t.me/share/url?url=$encodedLink&text=$encodedTitle',
+                        );
+                      },
+                    ),
+                    _ShareOptionTile(
+                      icon: FontAwesomeIcons.facebook,
+                      label: 'فيسبوك',
+                      color: const Color(0xFF1877F2),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        launchExternalUrl(
+                          context,
+                          'https://www.facebook.com/sharer/sharer.php?u=$encodedLink',
+                        );
+                      },
+                    ),
+                    _ShareOptionTile(
+                      icon: FontAwesomeIcons.xTwitter,
+                      label: 'إكس',
+                      color: Colors.black,
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        launchExternalUrl(
+                          context,
+                          'https://twitter.com/intent/tweet?url=$encodedLink&text=$encodedTitle',
+                        );
+                      },
+                    ),
+                    _ShareOptionTile(
+                      icon: Icons.copy,
+                      label: 'نسخ الرابط',
+                      color: AppPalette.of(context).primaryBrown,
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        _copyPostLink();
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _submitComment() async {
@@ -296,6 +433,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   commentCount: _comments.isNotEmpty
                       ? _comments.length
                       : post.commentCount,
+                  onShareTap: _sharePost,
                   onCopyLink: _copyPostLink,
                   onOpenBrowser: () => launchExternalUrl(context, post.link),
                 ),
@@ -369,11 +507,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ),
                 ],
 
-                // const SizedBox(height: 20),
+                const SizedBox(height: 20),
                 _ShareBar(
                   commentCount: _comments.isNotEmpty
                       ? _comments.length
                       : post.commentCount,
+                  onShareTap: _sharePost,
                   onCopyLink: _copyPostLink,
                   onOpenBrowser: () => launchExternalUrl(context, post.link),
                 ),
@@ -716,11 +855,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 class _ShareBar extends StatelessWidget {
   const _ShareBar({
     required this.commentCount,
+    required this.onShareTap,
     required this.onCopyLink,
     required this.onOpenBrowser,
   });
 
   final int commentCount;
+  final VoidCallback onShareTap;
   final VoidCallback onCopyLink;
   final VoidCallback onOpenBrowser;
 
@@ -742,23 +883,15 @@ class _ShareBar extends StatelessWidget {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.share,
-                    size: 16,
-                    color: AppPalette.of(context).textPrimary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'شارك',
-                    style: AppTheme.headingStyle(
-                      AppPalette.of(context),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
+              InkWell(
+                onTap: onShareTap,
+                borderRadius: BorderRadius.circular(4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: []),
+              ),
+              _ShareActionChip(
+                label: 'مشاركة',
+                icon: Icons.share_outlined,
+                onTap: onShareTap,
               ),
               _ShareActionChip(
                 label: 'نسخ الرابط',
@@ -772,32 +905,32 @@ class _ShareBar extends StatelessWidget {
               ),
             ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              border: Border.all(color: AppPalette.of(context).borderLight),
-              color: AppPalette.of(context).cardWhite,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.chat_bubble,
-                  size: 13,
-                  color: AppPalette.of(context).textPrimary,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  '$commentCount',
-                  style: AppTheme.metaStyle(
-                    AppPalette.of(context),
-                    fontSize: 12,
-                    color: AppPalette.of(context).textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // Container(
+          //   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          //   decoration: BoxDecoration(
+          //     border: Border.all(color: AppPalette.of(context).borderLight),
+          //     color: AppPalette.of(context).cardWhite,
+          //   ),
+          //   child: Row(
+          //     mainAxisSize: MainAxisSize.min,
+          //     // children: [
+          //     //   Icon(
+          //     //     Icons.chat_bubble,
+          //     //     size: 13,
+          //     //     color: AppPalette.of(context).textPrimary,
+          //     //   ),
+          //     //   const SizedBox(width: 5),
+          //     //   Text(
+          //     //     '$commentCount',
+          //     //     style: AppTheme.metaStyle(
+          //     //       AppPalette.of(context),
+          //     //       fontSize: 12,
+          //     //       color: AppPalette.of(context).textPrimary,
+          //     //     ),
+          //     //   ),
+          //     // ],
+          //   ),
+          // ),
         ],
       ),
     );
@@ -837,6 +970,49 @@ class _ShareActionChip extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ShareOptionTile extends StatelessWidget {
+  const _ShareOptionTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final dynamic icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: color,
+            child: icon is FaIconData
+                ? FaIcon(icon as FaIconData, color: Colors.white, size: 20)
+                : Icon(icon as IconData, color: Colors.white, size: 20),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: AppTheme.metaStyle(
+              AppPalette.of(context),
+              fontSize: 12,
+              color: AppPalette.of(context).textPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }

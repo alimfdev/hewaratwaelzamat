@@ -306,7 +306,6 @@ class SiteNavBar extends StatelessWidget {
             _NavSocialIcon(
               tooltip: 'قناة يوتيوب',
               icon: Icons.play_circle_fill_rounded,
-              // icon: FontAwesomeIcons.youtube,
               color: const Color(0xFFFFFFFF),
               url: kYoutubeUrl,
             ),
