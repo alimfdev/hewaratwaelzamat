@@ -202,6 +202,7 @@ class SiteNavBar extends StatelessWidget {
     required this.onContactTap,
     required this.onCategoryTap,
     required this.onSearchTap,
+    required this.onFavoritesTap,
     required this.onDrawerTap,
   });
 
@@ -212,6 +213,7 @@ class SiteNavBar extends StatelessWidget {
   final VoidCallback onContactTap;
   final ValueChanged<BlogCategory> onCategoryTap;
   final VoidCallback onSearchTap;
+  final VoidCallback onFavoritesTap;
   final VoidCallback onDrawerTap;
 
   @override
@@ -298,23 +300,31 @@ class SiteNavBar extends StatelessWidget {
                 ),
               ),
             IconButton(
+              tooltip: 'المفضلة',
+              onPressed: onFavoritesTap,
+              icon: const Icon(
+                Icons.bookmark_outline_rounded,
+                color: Colors.white,
+              ),
+            ),
+            IconButton(
               tooltip: 'بحث',
               onPressed: onSearchTap,
               icon: const Icon(Icons.search, color: Colors.white),
             ),
             const AppearanceToggleButton(),
-            _NavSocialIcon(
-              tooltip: 'قناة يوتيوب',
-              icon: Icons.play_circle_fill_rounded,
-              color: const Color(0xFFFFFFFF),
-              url: kYoutubeUrl,
-            ),
-            _NavSocialIcon(
-              tooltip: 'تيك توك',
-              icon: Icons.tiktok,
-              color: const Color(0xFFFFFFFF),
-              url: kTiktokUrl,
-            ),
+            // _NavSocialIcon(
+            //   tooltip: 'قناة يوتيوب',
+            //   icon: Icons.play_circle_fill_rounded,
+            //   color: const Color(0xFFFFFFFF),
+            //   url: kYoutubeUrl,
+            // ),
+            // _NavSocialIcon(
+            //   tooltip: 'تيك توك',
+            //   icon: Icons.tiktok,
+            //   color: const Color(0xFFFFFFFF),
+            //   url: kTiktokUrl,
+            // ),
           ],
         ),
       ),
@@ -417,6 +427,7 @@ class SiteDrawer extends StatelessWidget {
     required this.onHomeTap,
     required this.onCategoryTap,
     required this.onSearchTap,
+    required this.onFavoritesTap,
     required this.onAboutTap,
     required this.onContactTap,
   });
@@ -425,6 +436,7 @@ class SiteDrawer extends StatelessWidget {
   final VoidCallback onHomeTap;
   final ValueChanged<BlogCategory> onCategoryTap;
   final VoidCallback onSearchTap;
+  final VoidCallback onFavoritesTap;
   final VoidCallback onAboutTap;
   final VoidCallback onContactTap;
 
@@ -538,6 +550,14 @@ class SiteDrawer extends StatelessWidget {
                     onTap: () {
                       Navigator.pop(context);
                       onSearchTap();
+                    },
+                  ),
+                  _DrawerNavTile(
+                    icon: Icons.bookmark_rounded,
+                    label: 'المقالات المفضلة',
+                    onTap: () {
+                      Navigator.pop(context);
+                      onFavoritesTap();
                     },
                   ),
                   if (categories.isNotEmpty) ...[
@@ -967,10 +987,9 @@ class _SocialBannerTile extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
+            SizedBox(
               width: 36,
               height: 36,
-              // color: Colors.black.withValues(alpha: 0.18),
               child: Icon(icon, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 8),

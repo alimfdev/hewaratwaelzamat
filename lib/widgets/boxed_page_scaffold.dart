@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/blog_models.dart';
 import '../screens/category_archive_screen.dart';
+import '../screens/favorites_screen.dart';
 import '../screens/info_screens.dart';
 import '../screens/post_detail_screen.dart';
 import '../screens/search_screen.dart';
@@ -93,6 +94,17 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
     );
   }
 
+  void _openFavorites() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FavoritesScreen(
+          repository: widget.repository,
+          categories: widget.categories,
+        ),
+      ),
+    );
+  }
+
   void _openAbout() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -149,6 +161,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
                   onContactTap: _openContact,
                   onCategoryTap: _openCategory,
                   onSearchTap: _openSearch,
+                  onFavoritesTap: _openFavorites,
                   onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
                 ),
                 Padding(
@@ -174,6 +187,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
         onHomeTap: _navigateHome,
         onCategoryTap: _openCategory,
         onSearchTap: _openSearch,
+        onFavoritesTap: _openFavorites,
         onAboutTap: _openAbout,
         onContactTap: _openContact,
       ),

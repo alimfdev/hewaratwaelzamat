@@ -35,11 +35,7 @@ class BlogCategory {
 
 /// A WordPress tag exposed inside `_embedded['wp:term']`.
 class BlogTag {
-  const BlogTag({
-    required this.id,
-    required this.name,
-    required this.slug,
-  });
+  const BlogTag({required this.id, required this.name, required this.slug});
 
   final int id;
   final String name;
@@ -75,6 +71,7 @@ enum ContentBlockType {
   quote,
   image,
   videoLink,
+  pdfLink,
   listItem,
 }
 
@@ -89,6 +86,7 @@ class ContentBlock {
     this.imageUrl,
     this.caption,
     this.videoUrl,
+    this.pdfUrl,
   });
 
   final ContentBlockType type;
@@ -99,6 +97,7 @@ class ContentBlock {
   final String? imageUrl;
   final String? caption;
   final String? videoUrl;
+  final String? pdfUrl;
 }
 
 /// A WordPress blog post.

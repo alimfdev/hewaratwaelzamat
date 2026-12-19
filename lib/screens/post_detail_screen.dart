@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../models/blog_models.dart';
 import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/favorites_store.dart';
 import '../utils/html_content_parser.dart';
 import '../widgets/boxed_page_scaffold.dart';
 import '../widgets/post_cards.dart';
@@ -373,23 +374,42 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Container(
-                    color: AppPalette.of(context).primaryBrown,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    child: Text(
-                      post.primaryCategoryName,
-                      style: AppTheme.metaStyle(
-                        AppPalette.of(context),
-                        fontSize: 11.5,
-                        color: Colors.white,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      color: AppPalette.of(context).primaryBrown,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        post.primaryCategoryName,
+                        style: AppTheme.metaStyle(
+                          AppPalette.of(context),
+                          fontSize: 11.5,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: FavoritesScope.of(context).isFavorite(post.id)
+                          ? 'إزالة من المفضلة'
+                          : 'حفظ في المفضلة',
+                      onPressed: () =>
+                          FavoritesScope.of(context)
+                              .toggleFavorite(post, context),
+                      icon: Icon(
+                        FavoritesScope.of(context).isFavorite(post.id)
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_outline_rounded,
+                        color: FavoritesScope.of(context).isFavorite(post.id)
+                            ? AppPalette.of(context).primaryBrown
+                            : AppPalette.of(context).textMeta,
+                        size: 24,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
 
@@ -428,22 +448,29 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 14),
-                _ShareBar(
-                  commentCount: _comments.isNotEmpty
-                      ? _comments.length
-                      : post.commentCount,
-                  onShareTap: _sharePost,
-                  onCopyLink: _copyPostLink,
-                  onOpenBrowser: () => launchExternalUrl(context, post.link),
-                ),
-                const Divider(height: 28),
+                // const SizedBox(height: 14),
+                // _ShareBar(
+                //   post: post,
+                //   commentCount: _comments.isNotEmpty
+                //       ? _comments.length
+                //       : post.commentCount,
+                //   onShareTap: _sharePost,
+                //   onCopyLink: _copyPostLink,
+                //   onOpenBrowser: () => launchExternalUrl(context, post.link),
+                // ),
+                // const Divider(height: 28),
 
                 // Native Article Body
-                if (post.contentBlocks.isNotEmpty)
+                if (post.contentBlocks.any(
+                  (b) =>
+                      b.text.trim().isNotEmpty ||
+                      b.imageUrl != null ||
+                      b.pdfUrl != null ||
+                      b.videoUrl != null,
+                ))
                   for (final block in post.contentBlocks)
                     _ArticleBlockWidget(block: block)
-                else
+                else if (post.excerpt.isNotEmpty)
                   SelectableText(
                     post.excerpt,
                     style: AppTheme.bodyStyle(
@@ -451,11 +478,51 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       fontSize: 16,
                       height: 1.95,
                     ),
+                  )
+                else if (HtmlContentParser.stripHtml(post.contentHtml)
+                    .isNotEmpty)
+                  SelectableText(
+                    HtmlContentParser.stripHtml(post.contentHtml),
+                    style: AppTheme.bodyStyle(
+                      AppPalette.of(context),
+                      fontSize: 16,
+                      height: 1.95,
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    margin: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppPalette.of(context).surfaceIvory,
+                      border: Border.all(
+                        color: AppPalette.of(context).borderLight,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          'هذا المقال ينقصه نص المحتوى على الخادم، يمكنك نقر الزر أدناه لفتحه في المتصفح.',
+                          style: AppTheme.bodyStyle(
+                            AppPalette.of(context),
+                            fontSize: 14,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          onPressed: () =>
+                              launchExternalUrl(context, post.link),
+                          icon: const Icon(Icons.open_in_browser, size: 18),
+                          label: const Text('فتح المقال في المتصفح'),
+                        ),
+                      ],
+                    ),
                   ),
 
                 // Tag Chips
                 if (post.tags.isNotEmpty) ...[
-                  const SizedBox(height: 18),
+                  // const SizedBox(height: 18),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -507,8 +574,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 15),
                 _ShareBar(
+                  post: post,
                   commentCount: _comments.isNotEmpty
                       ? _comments.length
                       : post.commentCount,
@@ -854,12 +922,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
 class _ShareBar extends StatelessWidget {
   const _ShareBar({
+    required this.post,
     required this.commentCount,
     required this.onShareTap,
     required this.onCopyLink,
     required this.onOpenBrowser,
   });
 
+  final BlogPost post;
   final int commentCount;
   final VoidCallback onShareTap;
   final VoidCallback onCopyLink;
@@ -867,6 +937,8 @@ class _ShareBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isFav = FavoritesScope.of(context).isFavorite(post.id);
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
@@ -878,32 +950,66 @@ class _ShareBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              InkWell(
-                onTap: onShareTap,
-                borderRadius: BorderRadius.circular(4),
-                child: Row(mainAxisSize: MainAxisSize.min, children: []),
-              ),
-              _ShareActionChip(
-                label: 'مشاركة',
-                icon: Icons.share_outlined,
-                onTap: onShareTap,
-              ),
-              _ShareActionChip(
-                label: 'نسخ الرابط',
-                icon: Icons.copy,
-                onTap: onCopyLink,
-              ),
-              _ShareActionChip(
-                label: 'فتح في المتصفح',
-                icon: Icons.open_in_new,
-                onTap: onOpenBrowser,
-              ),
-            ],
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                InkWell(
+                  onTap: onShareTap,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Icon(
+                        //   Icons.share,
+                        //   size: 16,
+                        //   color: AppPalette.of(context).primaryBrown,
+                        // ),
+                        // const SizedBox(width: 6),
+                        // Text(
+                        //   'شارك',
+                        //   style: AppTheme.headingStyle(
+                        //     AppPalette.of(context),
+                        //     fontSize: 13,
+                        //     color: AppPalette.of(context).primaryBrown,
+                        //   ),
+                        // ),
+                      ],
+                    ),
+                  ),
+                ),
+                _ShareActionChip(
+                  label: isFav ? 'محفوظ في المفضلة' : 'حفظ في المفضلة',
+                  icon: isFav
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_outline_rounded,
+                  onTap: () =>
+                      FavoritesScope.of(context).toggleFavorite(post, context),
+                ),
+                _ShareActionChip(
+                  label: 'مشاركة',
+                  icon: Icons.share_outlined,
+                  onTap: onShareTap,
+                ),
+                _ShareActionChip(
+                  label: 'نسخ الرابط',
+                  icon: Icons.copy,
+                  onTap: onCopyLink,
+                ),
+                // _ShareActionChip(
+                //   label: 'فتح في المتصفح',
+                //   icon: Icons.open_in_new,
+                //   onTap: onOpenBrowser,
+                // ),
+              ],
+            ),
           ),
           // Container(
           //   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -1064,7 +1170,7 @@ class _ArticleBlockWidget extends StatelessWidget {
         );
       case ContentBlockType.image:
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 0),
           child: Column(
             children: [
               if (block.imageUrl != null)
@@ -1120,6 +1226,45 @@ class _ArticleBlockWidget extends StatelessWidget {
             ],
           ),
         );
+      case ContentBlockType.pdfLink:
+        return Container(
+          margin: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppPalette.of(context).surfaceIvory,
+            border: Border.all(color: AppPalette.of(context).primaryBrown),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.picture_as_pdf_rounded,
+                color: AppPalette.of(context).headingRed,
+                size: 32,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  block.text,
+                  style: AppTheme.headingStyle(
+                    AppPalette.of(context),
+                    fontSize: 14.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: () {
+                  if (block.pdfUrl != null) {
+                    launchExternalUrl(context, block.pdfUrl!);
+                  }
+                },
+                icon: const Icon(Icons.download_rounded, size: 16),
+                label: const Text('تحميل/قراءة'),
+              ),
+            ],
+          ),
+        );
       case ContentBlockType.listItem:
         return Padding(
           padding: const EdgeInsets.only(bottom: 8, right: 8),
@@ -1148,6 +1293,11 @@ class _ArticleBlockWidget extends StatelessWidget {
   }
 
   Widget _buildRichParagraph(BuildContext context, ContentBlock block) {
+    if (block.text.trim() == 'قناة اليوتيوب' ||
+        block.text.trim() == 'مواضيع شبيهة') {
+      return const SizedBox.shrink();
+    }
+
     if (block.spans.isEmpty) {
       return SelectableText(
         block.text,

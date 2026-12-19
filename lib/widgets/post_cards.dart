@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/blog_models.dart';
 import '../theme/app_theme.dart';
+import '../utils/favorites_store.dart';
 import '../utils/html_content_parser.dart';
 
 /// Shared post thumbnail with placeholder fallback, video play badge, and #755743 category tag.
@@ -57,6 +58,30 @@ class PostThumbnail extends StatelessWidget {
                 ),
               ),
             ),
+          Positioned(
+            top: 6,
+            right: 6,
+            child: InkWell(
+              onTap: () =>
+                  FavoritesScope.of(context).toggleFavorite(post, context),
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.52),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  FavoritesScope.of(context).isFavorite(post.id)
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_outline_rounded,
+                  color: FavoritesScope.of(context).isFavorite(post.id)
+                      ? const Color(0xFFFFD700)
+                      : Colors.white,
+                  size: 16,
+                ),
+              ),
+            ),
+          ),
           if (showCategoryBadge)
             Positioned(
               bottom: 0,
@@ -71,7 +96,9 @@ class PostThumbnail extends StatelessWidget {
                   ),
                   child: Text(
                     post.primaryCategoryName,
-                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 11,
                       color: Colors.white,
                     ),
                     maxLines: 1,
@@ -176,8 +203,9 @@ class _HeroSliderState extends State<HeroSlider> {
                             Image.network(
                               post.featuredImageUrl!,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  Container(color: AppPalette.of(context).imagePhFlat),
+                              errorBuilder: (_, _, _) => Container(
+                                color: AppPalette.of(context).imagePhFlat,
+                              ),
                             )
                           else
                             Container(
@@ -220,7 +248,9 @@ class _HeroSliderState extends State<HeroSlider> {
                                   ),
                                   child: Text(
                                     post.primaryCategoryName,
-                                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11.5,
+                                    style: AppTheme.metaStyle(
+                                      AppPalette.of(context),
+                                      fontSize: 11.5,
                                       color: Colors.white,
                                     ),
                                   ),
@@ -231,7 +261,9 @@ class _HeroSliderState extends State<HeroSlider> {
                                   textAlign: TextAlign.center,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.headingStyle(AppPalette.of(context), fontSize: isCompact ? 17 : 22,
+                                  style: AppTheme.headingStyle(
+                                    AppPalette.of(context),
+                                    fontSize: isCompact ? 17 : 22,
                                     color: Colors.white,
                                     height: 1.4,
                                   ),
@@ -240,7 +272,9 @@ class _HeroSliderState extends State<HeroSlider> {
                                 Text(
                                   '${post.authorName}  •  ${HtmlContentParser.formatArabicDate(post.date)}  •  ${post.commentCount}',
                                   textAlign: TextAlign.center,
-                                  style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12,
+                                  style: AppTheme.metaStyle(
+                                    AppPalette.of(context),
+                                    fontSize: 12,
                                     color: Colors.white.withValues(alpha: 0.9),
                                   ),
                                 ),
@@ -355,7 +389,9 @@ class ClassicPostCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 16.5,
+            style: AppTheme.headingStyle(
+              AppPalette.of(context),
+              fontSize: 16.5,
               color: AppPalette.of(context).textPrimary,
               height: 1.45,
             ),
@@ -375,16 +411,25 @@ class ClassicPostCard extends StatelessWidget {
                 Flexible(
                   child: Text(
                     post.authorName,
-                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11.5),
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 11.5,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text('•', style: TextStyle(color: AppPalette.of(context).textMeta)),
+                Text(
+                  '•',
+                  style: TextStyle(color: AppPalette.of(context).textMeta),
+                ),
                 const SizedBox(width: 6),
                 Text(
                   HtmlContentParser.formatArabicDate(post.date),
-                  style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11.5),
+                  style: AppTheme.metaStyle(
+                    AppPalette.of(context),
+                    fontSize: 11.5,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Icon(
@@ -395,7 +440,10 @@ class ClassicPostCard extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   '${post.commentCount}',
-                  style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11.5),
+                  style: AppTheme.metaStyle(
+                    AppPalette.of(context),
+                    fontSize: 11.5,
+                  ),
                 ),
               ],
             ),
@@ -407,7 +455,9 @@ class ClassicPostCard extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 13,
+              style: AppTheme.bodyStyle(
+                AppPalette.of(context),
+                fontSize: 13,
                 fontWeight: FontWeight.w400,
                 color: AppPalette.of(context).textExcerpt,
                 height: 1.65,
@@ -451,9 +501,9 @@ class OverlayPostCard extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                    AppPalette.of(context).overlayPhTop,
-                    AppPalette.of(context).overlayPhBottom,
-                  ],
+                      AppPalette.of(context).overlayPhTop,
+                      AppPalette.of(context).overlayPhBottom,
+                    ],
                   ),
                 ),
               ),
@@ -482,7 +532,9 @@ class OverlayPostCard extends StatelessWidget {
                   ),
                   child: Text(
                     post.primaryCategoryName,
-                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 11,
                       color: Colors.white,
                     ),
                     maxLines: 1,
@@ -503,7 +555,9 @@ class OverlayPostCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 16,
+                    style: AppTheme.headingStyle(
+                      AppPalette.of(context),
+                      fontSize: 16,
                       color: Colors.white,
                       height: 1.4,
                     ),
@@ -511,7 +565,9 @@ class OverlayPostCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     post.authorName,
-                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11.5,
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 11.5,
                       color: Colors.white.withValues(alpha: 0.88),
                     ),
                   ),

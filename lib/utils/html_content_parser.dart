@@ -104,6 +104,29 @@ class HtmlContentParser {
           '',
         );
 
+    // 1. Check for PDF document links or PDF embedder viewers
+    final pdfRegex = RegExp(
+      r'<a\b[^>]*href=["\x27]([^"\x27]+\.pdf(?:\?[^"\x27]*)?)["\x27][^>]*>([\s\S]*?)</a>',
+      caseSensitive: false,
+    );
+    for (final pdfMatch in pdfRegex.allMatches(normalized)) {
+      final pdfUrl = decodeEntities(pdfMatch.group(1) ?? '');
+      final label = stripHtml(pdfMatch.group(2) ?? '');
+      if (pdfUrl.isNotEmpty &&
+          !blocks.any(
+            (b) => b.type == ContentBlockType.pdfLink && b.pdfUrl == pdfUrl,
+          )) {
+        blocks.add(
+          ContentBlock(
+            type: ContentBlockType.pdfLink,
+            text: label.isNotEmpty ? label : 'تحميل وقراءة الكتاب (ملف PDF)',
+            pdfUrl: pdfUrl,
+          ),
+        );
+      }
+    }
+
+    // 2. Comprehensive block pattern matching headings, blockquotes, figures, iframes, list items, paragraphs, divs, tables, images
     final blockPattern = RegExp(
       r'(<h[1-6][^>]*>[\s\S]*?</h[1-6]>'
       r'|<blockquote[^>]*>[\s\S]*?</blockquote>'
@@ -111,28 +134,26 @@ class HtmlContentParser {
       r'|<iframe[^>]*>[\s\S]*?</iframe>'
       r'|<li[^>]*>[\s\S]*?</li>'
       r'|<p[^>]*>[\s\S]*?</p>'
+      r'|<div[^>]*>[\s\S]*?</div>'
+      r'|<table[^>]*>[\s\S]*?</table>'
       r'|<img[^>]+>)',
       caseSensitive: false,
     );
 
     final matches = blockPattern.allMatches(normalized).toList();
-    if (matches.isEmpty) {
-      final fallback = stripHtml(normalized);
-      if (fallback.isNotEmpty) {
-        blocks.add(
-          ContentBlock(
-            type: ContentBlockType.paragraph,
-            text: fallback,
-            spans: [RichTextSpanData(text: fallback)],
-          ),
-        );
-      }
-      return blocks;
-    }
 
     for (final match in matches) {
       final raw = match.group(0) ?? '';
       final lower = raw.toLowerCase();
+
+      // Skip outer divs that wrap nested block elements to prevent double rendering
+      if (lower.startsWith('<div') &&
+          RegExp(
+            r'<(?:p|h[1-6]|blockquote|ul|ol|table|figure)\b',
+            caseSensitive: false,
+          ).hasMatch(raw)) {
+        continue;
+      }
 
       if (lower.startsWith('<h')) {
         final level = int.tryParse(lower.substring(2, 3)) ?? 2;
@@ -170,13 +191,17 @@ class HtmlContentParser {
             ? stripHtml(captionMatch.group(1) ?? '')
             : null;
         if (imgSrc != null && imgSrc.startsWith('http')) {
-          blocks.add(
-            ContentBlock(
-              type: ContentBlockType.image,
-              imageUrl: imgSrc,
-              caption: caption?.isNotEmpty == true ? caption : null,
-            ),
-          );
+          if (!blocks.any(
+            (b) => b.type == ContentBlockType.image && b.imageUrl == imgSrc,
+          )) {
+            blocks.add(
+              ContentBlock(
+                type: ContentBlockType.image,
+                imageUrl: imgSrc,
+                caption: caption?.isNotEmpty == true ? caption : null,
+              ),
+            );
+          }
         } else {
           final text = stripHtml(raw);
           if (text.isNotEmpty) {
@@ -193,13 +218,15 @@ class HtmlContentParser {
         final src = _extractAttribute(raw, 'src');
         if (src != null && src.isNotEmpty) {
           final normalizedUrl = src.startsWith('//') ? 'https:$src' : src;
-          blocks.add(
-            ContentBlock(
-              type: ContentBlockType.videoLink,
-              text: 'تشغيل الفيديو المرتبط بالمقال',
-              videoUrl: normalizedUrl,
-            ),
-          );
+          if (!blocks.any((b) => b.videoUrl == normalizedUrl)) {
+            blocks.add(
+              ContentBlock(
+                type: ContentBlockType.videoLink,
+                text: 'تشغيل الفيديو المرتبط بالمقال',
+                videoUrl: normalizedUrl,
+              ),
+            );
+          }
         }
       } else if (lower.startsWith('<li')) {
         final text = stripHtml(raw);
@@ -213,29 +240,34 @@ class HtmlContentParser {
           );
         }
       } else {
-        // Check if paragraph wraps a standalone image
+        // Handle <p>, <div>, <table>
         final imgSrc =
             _extractAttribute(raw, 'src') ?? _extractAttribute(raw, 'data-src');
         if (imgSrc != null && imgSrc.startsWith('http')) {
-          blocks.add(
-            ContentBlock(type: ContentBlockType.image, imageUrl: imgSrc),
-          );
+          if (!blocks.any(
+            (b) => b.type == ContentBlockType.image && b.imageUrl == imgSrc,
+          )) {
+            blocks.add(
+              ContentBlock(type: ContentBlockType.image, imageUrl: imgSrc),
+            );
+          }
         }
 
         final text = stripHtml(raw);
         if (text.isNotEmpty) {
-          // Check if the paragraph contains a standalone YouTube URL
           final ytMatch = RegExp(
             r'https?://(?:www\.)?(?:youtube\.com/watch\?v=|youtu\.be/)[\w-]+',
           ).firstMatch(text);
           if (ytMatch != null && text.length < 140) {
-            blocks.add(
-              ContentBlock(
-                type: ContentBlockType.videoLink,
-                text: 'مشاهدة الفيديو على يوتيوب',
-                videoUrl: ytMatch.group(0),
-              ),
-            );
+            if (!blocks.any((b) => b.videoUrl == ytMatch.group(0))) {
+              blocks.add(
+                ContentBlock(
+                  type: ContentBlockType.videoLink,
+                  text: 'مشاهدة الفيديو على يوتيوب',
+                  videoUrl: ytMatch.group(0),
+                ),
+              );
+            }
           } else {
             blocks.add(
               ContentBlock(
@@ -245,6 +277,34 @@ class HtmlContentParser {
               ),
             );
           }
+        }
+      }
+    }
+
+    // 3. Safety Fallback: Ensure no text content is lost
+    final fullStrippedText = stripHtml(normalized);
+    final blockTextLength = blocks.fold<int>(
+      0,
+      (sum, b) => sum + b.text.length,
+    );
+
+    if (fullStrippedText.isNotEmpty &&
+        (blockTextLength == 0 ||
+            blockTextLength < fullStrippedText.length * 0.3)) {
+      final paragraphs = fullStrippedText
+          .split(RegExp(r'\n\s*\n+'))
+          .map((p) => p.trim())
+          .where((p) => p.isNotEmpty);
+
+      for (final p in paragraphs) {
+        if (!blocks.any((b) => b.text.trim() == p)) {
+          blocks.add(
+            ContentBlock(
+              type: ContentBlockType.paragraph,
+              text: p,
+              spans: [RichTextSpanData(text: p)],
+            ),
+          );
         }
       }
     }
