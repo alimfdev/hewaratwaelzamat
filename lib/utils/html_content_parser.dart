@@ -256,15 +256,16 @@ class HtmlContentParser {
         final text = stripHtml(raw);
         if (text.isNotEmpty) {
           final ytMatch = RegExp(
-            r'https?://(?:www\.)?(?:youtube\.com/watch\?v=|youtu\.be/)[\w-]+',
+            r'https?://(?:www\.)?(?:youtube\.com/(?:watch\?v=|embed/)|youtu\.be/)[\w-]+',
           ).firstMatch(text);
-          if (ytMatch != null && text.length < 140) {
-            if (!blocks.any((b) => b.videoUrl == ytMatch.group(0))) {
+          if (ytMatch != null) {
+            final ytUrl = ytMatch.group(0);
+            if (ytUrl != null && !blocks.any((b) => b.videoUrl == ytUrl)) {
               blocks.add(
                 ContentBlock(
                   type: ContentBlockType.videoLink,
-                  text: 'مشاهدة الفيديو على يوتيوب',
-                  videoUrl: ytMatch.group(0),
+                  text: 'تشغيل الفيديو المرتبط بالمقال',
+                  videoUrl: ytUrl,
                 ),
               );
             }

@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -12,6 +13,10 @@ import '../utils/html_content_parser.dart';
 import '../widgets/boxed_page_scaffold.dart';
 import '../widgets/post_cards.dart';
 import '../widgets/site_chrome.dart';
+import '../widgets/youtube_player_widget.dart';
+
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+
 import 'category_archive_screen.dart';
 
 /// Full article screen faithfully matching 7ewaratwelzamat.com's single post view.
@@ -43,11 +48,51 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   List<BlogComment> _comments = const [];
   List<BlogPost> _relatedPosts = const [];
   bool _submittingComment = false;
+  String? _resolvedVideoUrl;
+  bool _loadingVideo = false;
 
   @override
   void initState() {
     super.initState();
     _loadExtras();
+    _resolveVideoUrlIfNeeded();
+  }
+
+  Future<void> _resolveVideoUrlIfNeeded() async {
+    if (!widget.post.isVideo) return;
+
+    if (widget.post.contentBlocks.any((b) => b.videoUrl != null)) return;
+
+    final existing =
+        _extractYoutubeUrl(widget.post.contentHtml) ??
+        _extractYoutubeUrl(widget.post.excerpt);
+    if (existing != null) {
+      if (mounted) setState(() => _resolvedVideoUrl = existing);
+      return;
+    }
+
+    if (mounted) setState(() => _loadingVideo = true);
+    try {
+      final response = await http
+          .get(
+            Uri.parse(widget.post.link),
+            headers: const {'User-Agent': 'HewaratWelzamatFlutterApp/1.0'},
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final html = response.body;
+        final yt = _extractYoutubeUrl(html);
+        if (yt != null && mounted) {
+          setState(() => _resolvedVideoUrl = yt);
+        }
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() => _loadingVideo = false);
+      }
+    }
   }
 
   @override
@@ -89,6 +134,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('تم نسخ رابط المقال')));
+  }
+
+  String? _extractYoutubeUrl(String html) {
+    final match = RegExp(
+      r'https?://(?:www\.)?(?:youtube\.com/(?:watch\?v=|embed/)|youtu\.be/)[\w-]+',
+      caseSensitive: false,
+    ).firstMatch(html);
+    return match?.group(0);
   }
 
   Future<void> _sharePost() async {
@@ -460,6 +513,28 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 // ),
                 // const Divider(height: 28),
 
+                // Inline YouTube video player for video posts
+                if (post.isVideo) ...[
+                  if (_resolvedVideoUrl != null) ...[
+                    AppYoutubePlayer(
+                      videoUrl: _resolvedVideoUrl!,
+                      title: post.title,
+                    ),
+                    // const SizedBox(height: 12),
+                  ] else if (_loadingVideo) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ] else if (_extractYoutubeUrl(post.contentHtml) != null) ...[
+                    AppYoutubePlayer(
+                      videoUrl: _extractYoutubeUrl(post.contentHtml)!,
+                      title: post.title,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+
                 // Native Article Body
                 if (post.contentBlocks.any(
                   (b) =>
@@ -490,36 +565,35 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     ),
                   )
                 else
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    margin: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppPalette.of(context).surfaceIvory,
-                      border: Border.all(
-                        color: AppPalette.of(context).borderLight,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'هذا المقال ينقصه نص المحتوى على الخادم، يمكنك نقر الزر أدناه لفتحه في المتصفح.',
-                          style: AppTheme.bodyStyle(
-                            AppPalette.of(context),
-                            fontSize: 14,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        ElevatedButton.icon(
-                          onPressed: () =>
-                              launchExternalUrl(context, post.link),
-                          icon: const Icon(Icons.open_in_browser, size: 18),
-                          label: const Text('فتح المقال في المتصفح'),
-                        ),
-                      ],
-                    ),
-                  ),
-
+                // Container(
+                //   padding: const EdgeInsets.all(16),
+                //   margin: const EdgeInsets.symmetric(vertical: 12),
+                //   decoration: BoxDecoration(
+                //     color: AppPalette.of(context).surfaceIvory,
+                //     border: Border.all(
+                //       color: AppPalette.of(context).borderLight,
+                //     ),
+                //   ),
+                //   child: Column(
+                //     children: [
+                //       Text(
+                //         'هذا المقال ينقصه نص المحتوى على الخادم، يمكنك نقر الزر أدناه لفتحه في المتصفح.',
+                //         style: AppTheme.bodyStyle(
+                //           AppPalette.of(context),
+                //           fontSize: 14,
+                //         ),
+                //         textAlign: TextAlign.center,
+                //       ),
+                //       const SizedBox(height: 12),
+                //       ElevatedButton.icon(
+                //         onPressed: () =>
+                //             launchExternalUrl(context, post.link),
+                //         icon: const Icon(Icons.open_in_browser, size: 18),
+                //         label: const Text('فتح المقال في المتصفح'),
+                //       ),
+                //     ],
+                //   ),
+                // ),
                 // Tag Chips
                 if (post.tags.isNotEmpty) ...[
                   // const SizedBox(height: 18),
@@ -574,7 +648,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 15),
+                // const SizedBox(height: 15),
                 _ShareBar(
                   post: post,
                   commentCount: _comments.isNotEmpty
@@ -1134,7 +1208,7 @@ class _ArticleBlockWidget extends StatelessWidget {
     switch (block.type) {
       case ContentBlockType.heading:
         return Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          padding: const EdgeInsets.only(top: 0, bottom: 0),
           child: SelectableText(
             block.text,
             style: AppTheme.headingStyle(
@@ -1193,12 +1267,16 @@ class _ArticleBlockWidget extends StatelessWidget {
           ),
         );
       case ContentBlockType.videoLink:
+        if (block.videoUrl != null &&
+            YoutubePlayerController.convertUrlToId(block.videoUrl!) != null) {
+          return AppYoutubePlayer(videoUrl: block.videoUrl!, title: block.text);
+        }
         return Container(
           margin: const EdgeInsets.symmetric(vertical: 12),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppPalette.of(context).footerSocialBg,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(4),
           ),
           child: Row(
             children: [
@@ -1286,7 +1364,7 @@ class _ArticleBlockWidget extends StatelessWidget {
         );
       case ContentBlockType.paragraph:
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 0),
           child: _buildRichParagraph(context, block),
         );
     }
@@ -1310,31 +1388,31 @@ class _ArticleBlockWidget extends StatelessWidget {
     }
     return SelectableText.rich(
       TextSpan(
-        style: AppTheme.bodyStyle(
-          AppPalette.of(context),
-          fontSize: 16,
-          height: 1.95,
-        ),
-        children: [
-          for (final span in block.spans)
-            TextSpan(
-              text: span.text,
-              style: TextStyle(
-                color: AppTheme.adaptContentColor(
-                  span.color ?? AppPalette.of(context).textBody,
-                  AppPalette.of(context),
-                ),
-                fontWeight: span.isBold ? FontWeight.w700 : FontWeight.w500,
-                decoration: span.url != null
-                    ? TextDecoration.underline
-                    : TextDecoration.none,
-              ),
-              recognizer: span.url != null
-                  ? (TapGestureRecognizer()
-                      ..onTap = () => launchExternalUrl(context, span.url!))
-                  : null,
-            ),
-        ],
+        // style: AppTheme.bodyStyle(
+        //   AppPalette.of(context),
+        //   fontSize: 16,
+        //   height: 1.95,
+        // ),
+        // children: [
+        //   for (final span in block.spans)
+        //     TextSpan(
+        //       text: span.text,
+        //       style: TextStyle(
+        //         color: AppTheme.adaptContentColor(
+        //           span.color ?? AppPalette.of(context).textBody,
+        //           AppPalette.of(context),
+        //         ),
+        //         fontWeight: span.isBold ? FontWeight.w700 : FontWeight.w500,
+        //         decoration: span.url != null
+        //             ? TextDecoration.underline
+        //             : TextDecoration.none,
+        //       ),
+        //       recognizer: span.url != null
+        //           ? (TapGestureRecognizer()
+        //               ..onTap = () => launchExternalUrl(context, span.url!))
+        //           : null,
+        //     ),
+        // ],
       ),
     );
   }
