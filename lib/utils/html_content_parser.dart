@@ -310,7 +310,80 @@ class HtmlContentParser {
       }
     }
 
-    return blocks;
+    // 4. Compact consecutive paragraph / list item blocks in chunks (max ~2000 chars per block)
+    // to optimize performance and prevent widget tree bloat or huge SelectableText overflow.
+    final compactedBlocks = <ContentBlock>[];
+    for (final block in blocks) {
+      if ((block.type == ContentBlockType.paragraph ||
+              block.type == ContentBlockType.listItem) &&
+          compactedBlocks.isNotEmpty &&
+          compactedBlocks.last.type == block.type &&
+          compactedBlocks.last.text.length < 2000) {
+        final last = compactedBlocks.removeLast();
+        final combinedText = '${last.text}\n\n${block.text}';
+        final combinedSpans = <RichTextSpanData>[...last.spans, ...block.spans];
+        compactedBlocks.add(
+          ContentBlock(
+            type: block.type,
+            text: combinedText,
+            spans: combinedSpans,
+          ),
+        );
+      } else {
+        compactedBlocks.add(block);
+      }
+    }
+
+    // 5. Filter out trailing boilerplate sections (قناة اليوتيوب, مواضيع شبيهة, مواضيع مشابهة)
+    final filteredBlocks = <ContentBlock>[];
+    for (var block in compactedBlocks) {
+      final text = block.text;
+      final trimmed = text.trim();
+
+      if (trimmed == 'قناة اليوتيوب' ||
+          trimmed == 'مواضيع شبيهة' ||
+          trimmed == 'مواضيع مشابهة' ||
+          trimmed.contains('youtube.com/@menbar_zedan')) {
+        break;
+      }
+
+      if (text.contains('مواضيع شبيهة') ||
+          text.contains('مواضيع مشابهة') ||
+          text.contains('قناة اليوتيوب')) {
+        final idx = text.indexOf('مواضيع شبيهة');
+        final idx2 = text.indexOf('مواضيع مشابهة');
+        final idx3 = text.indexOf('قناة اليوتيوب');
+
+        var cutIdx = text.length;
+        for (final pos in [idx, idx2, idx3]) {
+          if (pos != -1 && pos < cutIdx) {
+            cutIdx = pos;
+          }
+        }
+
+        if (cutIdx > 0 && cutIdx < text.length) {
+          block = ContentBlock(
+            type: block.type,
+            text: text.substring(0, cutIdx).trim(),
+            spans: block.spans,
+            headingLevel: block.headingLevel,
+            color: block.color,
+            imageUrl: block.imageUrl,
+            caption: block.caption,
+            videoUrl: block.videoUrl,
+            pdfUrl: block.pdfUrl,
+          );
+          if (block.text.isNotEmpty) {
+            filteredBlocks.add(block);
+          }
+        }
+        break;
+      }
+
+      filteredBlocks.add(block);
+    }
+
+    return filteredBlocks;
   }
 
   static List<RichTextSpanData> _parseInlineSpans(String rawHtml) {

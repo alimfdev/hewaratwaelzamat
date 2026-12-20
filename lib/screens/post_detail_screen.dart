@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -1393,48 +1392,17 @@ class _ArticleBlockWidget extends StatelessWidget {
   }
 
   Widget _buildRichParagraph(BuildContext context, ContentBlock block) {
-    if (block.text.trim() == 'قناة اليوتيوب' ||
-        block.text.trim() == 'مواضيع شبيهة') {
+    final text = block.text.trim();
+    if (text == 'قناة اليوتيوب' || text == 'مواضيع شبيهة' || text.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    if (block.spans.isEmpty) {
-      return SelectableText(
-        block.text,
-        style: AppTheme.bodyStyle(
-          AppPalette.of(context),
-          fontSize: 16,
-          height: 1.95,
-        ),
-      );
-    }
-    return SelectableText.rich(
-      TextSpan(
-        // style: AppTheme.bodyStyle(
-        //   AppPalette.of(context),
-        //   fontSize: 16,
-        //   height: 1.95,
-        // ),
-        // children: [
-        //   for (final span in block.spans)
-        //     TextSpan(
-        //       text: span.text,
-        //       style: TextStyle(
-        //         color: AppTheme.adaptContentColor(
-        //           span.color ?? AppPalette.of(context).textBody,
-        //           AppPalette.of(context),
-        //         ),
-        //         fontWeight: span.isBold ? FontWeight.w700 : FontWeight.w500,
-        //         decoration: span.url != null
-        //             ? TextDecoration.underline
-        //             : TextDecoration.none,
-        //       ),
-        //       recognizer: span.url != null
-        //           ? (TapGestureRecognizer()
-        //               ..onTap = () => launchExternalUrl(context, span.url!))
-        //           : null,
-        //     ),
-        // ],
+    return SelectableText(
+      text,
+      style: AppTheme.bodyStyle(
+        AppPalette.of(context),
+        fontSize: 16,
+        height: 1.95,
       ),
     );
   }
