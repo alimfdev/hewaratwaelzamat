@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../utils/favorites_store.dart';
 import '../utils/html_content_parser.dart';
 import '../widgets/boxed_page_scaffold.dart';
+import '../widgets/image_viewer_dialog.dart';
 import '../widgets/post_cards.dart';
 import '../widgets/site_chrome.dart';
 import '../widgets/youtube_player_widget.dart';
@@ -1265,14 +1266,57 @@ class _ArticleBlockWidget extends StatelessWidget {
         );
       case ContentBlockType.image:
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 0),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: [
               if (block.imageUrl != null)
-                Image.network(
-                  block.imageUrl!,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                GestureDetector(
+                  onTap: () => ImageViewerDialog.show(
+                    context,
+                    imageUrl: block.imageUrl!,
+                    caption: block.caption,
+                  ),
+                  child: Stack(
+                    alignment: Alignment.bottomLeft,
+                    children: [
+                      Hero(
+                        tag: block.imageUrl!,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Image.network(
+                            block.imageUrl!,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        margin: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.zoom_in, color: Colors.white, size: 14),
+                            SizedBox(width: 4),
+                            Text(
+                              'تكبير الصورة',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               if (block.caption != null) ...[
                 const SizedBox(height: 6),
