@@ -14,7 +14,7 @@ const String kYoutubeUrl = 'https://www.youtube.com/@menbar_zedan';
 const String kTiktokUrl = 'https://www.tiktok.com/@abo_abd_errahman';
 const String kFacebookUrl =
     'https://facebook.com/p/%D9%82%D9%86%D8%A7%D8%A9-%D8%AD%D9%88%D8%A7%D8%B1%D8%A7%D8%AA-%D9%88%D8%A7%D9%84%D8%B2%D8%A7%D9%85%D8%A7%D8%AA-%D9%85%D9%86%D8%A8%D8%B1-%D9%88%D8%B2%D9%8A%D8%AF%D8%A7%D9%86-%D8%A7%D9%84%D8%B1%D8%B3%D9%85%D9%8A%D8%A9-61568099744227';
-
+const String kWebsiteUrl = 'https://7ewaratwelzamat.com/';
 Future<void> launchExternalUrl(BuildContext context, String url) async {
   final uri = Uri.tryParse(url);
   if (uri == null) return;
@@ -759,93 +759,93 @@ class _DrawerCategoryTile extends StatelessWidget {
 }
 
 /// Pre-content horizontal promotional banner for "منبر الحوزة".
-class MinbarPromoBanner extends StatelessWidget {
-  const MinbarPromoBanner({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => launchExternalUrl(context, kMinbarAiUrl),
-      child: Container(
-        width: double.infinity,
-        margin: const EdgeInsets.symmetric(vertical: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppPalette.of(context).promoCardStart,
-              AppPalette.of(context).promoCardMid,
-              AppPalette.of(context).promoCardEnd,
-            ],
-          ),
-          border: Border.all(color: AppPalette.of(context).borderLight),
-          borderRadius: BorderRadius.circular(2),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1D4E78),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.smart_toy_outlined,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'منبر الحوزة للرد على الشيعة الإثناعشرية',
-                    style: AppTheme.headingStyle(
-                      AppPalette.of(context),
-                      fontSize: 14,
-                      color: AppPalette.of(context).textPrimary,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'محاور سني بالذكاء الاصطناعي',
-                          style: AppTheme.metaStyle(
-                            AppPalette.of(context),
-                            fontSize: 12.5,
-                            color: AppPalette.of(context).amberText,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'اضغط هنا',
-                        style: AppTheme.headingStyle(
-                          AppPalette.of(context),
-                          fontSize: 12.5,
-                          color: AppPalette.of(context).headingRed,
-                          height: 1.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+// class MinbarPromoBanner extends StatelessWidget {
+//   const MinbarPromoBanner({super.key});
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     return InkWell(
+//       onTap: () => launchExternalUrl(context, kMinbarAiUrl),
+//       child: Container(
+//         width: double.infinity,
+//         margin: const EdgeInsets.symmetric(vertical: 14),
+//         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+//         decoration: BoxDecoration(
+//           gradient: LinearGradient(
+//             colors: [
+//               AppPalette.of(context).promoCardStart,
+//               AppPalette.of(context).promoCardMid,
+//               AppPalette.of(context).promoCardEnd,
+//             ],
+//           ),
+//           border: Border.all(color: AppPalette.of(context).borderLight),
+//           borderRadius: BorderRadius.circular(2),
+//         ),
+//         child: Row(
+//           mainAxisAlignment: MainAxisAlignment.center,
+//           children: [
+//             Container(
+//               width: 38,
+//               height: 38,
+//               decoration: BoxDecoration(
+//                 color: const Color(0xFF1D4E78),
+//                 borderRadius: BorderRadius.circular(8),
+//               ),
+//               child: const Icon(
+//                 Icons.smart_toy_outlined,
+//                 color: Colors.white,
+//                 size: 22,
+//               ),
+//             ),
+//             const SizedBox(width: 12),
+//             Flexible(
+//               child: Column(
+//                 crossAxisAlignment: CrossAxisAlignment.start,
+//                 children: [
+//                   Text(
+//                     'منبر الحوزة للرد على الشيعة الإثناعشرية',
+//                     style: AppTheme.headingStyle(
+//                       AppPalette.of(context),
+//                       fontSize: 14,
+//                       color: AppPalette.of(context).textPrimary,
+//                       height: 1.3,
+//                     ),
+//                   ),
+//                   const SizedBox(height: 2),
+//                   Row(
+//                     mainAxisSize: MainAxisSize.min,
+//                     children: [
+//                       Flexible(
+//                         child: Text(
+//                           'محاور سني بالذكاء الاصطناعي',
+//                           style: AppTheme.metaStyle(
+//                             AppPalette.of(context),
+//                             fontSize: 12.5,
+//                             color: AppPalette.of(context).amberText,
+//                           ),
+//                         ),
+//                       ),
+//                       const SizedBox(width: 8),
+//                       Text(
+//                         'اضغط هنا',
+//                         style: AppTheme.headingStyle(
+//                           AppPalette.of(context),
+//                           fontSize: 12.5,
+//                           color: AppPalette.of(context).headingRed,
+//                           height: 1.2,
+//                         ),
+//                       ),
+//                     ],
+//                   ),
+//                 ],
+//               ),
+//             ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }
 
 /// Full-width #755743 section title bar with optional "عرض الكل" action.
 class SectionHeaderBar extends StatelessWidget {

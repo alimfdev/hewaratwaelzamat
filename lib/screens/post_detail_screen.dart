@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -409,8 +410,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               ),
             ),
 
-            const MinbarPromoBanner(),
-
+            // const MinbarPromoBanner(),
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -1057,7 +1057,7 @@ class _ShareBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
+                      horizontal: 0,
                       vertical: 2,
                     ),
                     child: Row(
@@ -1082,7 +1082,7 @@ class _ShareBar extends StatelessWidget {
                   ),
                 ),
                 _ShareActionChip(
-                  label: isFav ? 'محفوظ في المفضلة' : 'حفظ في المفضلة',
+                  label: isFav ? ' في المفضلة' : 'حفظ في المفضلة',
                   icon: isFav
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_outline_rounded,
@@ -1094,16 +1094,16 @@ class _ShareBar extends StatelessWidget {
                   icon: Icons.share_outlined,
                   onTap: onShareTap,
                 ),
-                _ShareActionChip(
-                  label: 'نسخ الرابط',
-                  icon: Icons.copy,
-                  onTap: onCopyLink,
-                ),
                 // _ShareActionChip(
-                //   label: 'فتح في المتصفح',
-                //   icon: Icons.open_in_new,
-                //   onTap: onOpenBrowser,
+                //   label: 'نسخ الرابط',
+                //   icon: Icons.copy,
+                //   onTap: onCopyLink,
                 // ),
+                _ShareActionChip(
+                  label: 'فتح في المتصفح',
+                  icon: Icons.open_in_new,
+                  onTap: onOpenBrowser,
+                ),
               ],
             ),
           ),
@@ -1156,7 +1156,7 @@ class _ShareActionChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         color: AppPalette.of(context).primaryBrown,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1441,12 +1441,46 @@ class _ArticleBlockWidget extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return SelectableText(
-      text,
-      style: AppTheme.bodyStyle(
-        AppPalette.of(context),
-        fontSize: 16,
-        height: 1.95,
+    if (block.spans.isEmpty) {
+      return SelectableText(
+        text,
+        style: AppTheme.bodyStyle(
+          AppPalette.of(context),
+          fontSize: 16,
+          height: 1.95,
+        ),
+      );
+    }
+
+    return SelectableText.rich(
+      TextSpan(
+        style: AppTheme.bodyStyle(
+          AppPalette.of(context),
+          fontSize: 16,
+          height: 1.95,
+        ),
+        children: [
+          for (final span in block.spans)
+            TextSpan(
+              text: span.text,
+              style: TextStyle(
+                color: span.url != null
+                    ? AppPalette.of(context).accent
+                    : AppTheme.adaptContentColor(
+                        span.color ?? AppPalette.of(context).textBody,
+                        AppPalette.of(context),
+                      ),
+                fontWeight: span.isBold ? FontWeight.w700 : FontWeight.normal,
+                decoration: span.url != null
+                    ? TextDecoration.underline
+                    : TextDecoration.none,
+              ),
+              recognizer: span.url != null
+                  ? (TapGestureRecognizer()
+                      ..onTap = () => launchExternalUrl(context, span.url!))
+                  : null,
+            ),
+        ],
       ),
     );
   }

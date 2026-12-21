@@ -85,20 +85,28 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
                   onTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
                   child: Text(
                     'الصفحة الرئيسية',
-                    style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12.5,
+                    style: AppTheme.metaStyle(
+                      AppPalette.of(context),
+                      fontSize: 12.5,
                       color: AppPalette.of(context).accent,
                     ),
                   ),
                 ),
-                Text('‹', style: TextStyle(color: AppPalette.of(context).textMeta)),
+                Text(
+                  '‹',
+                  style: TextStyle(color: AppPalette.of(context).textMeta),
+                ),
                 Text(
                   widget.category.name,
-                  style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12.5),
+                  style: AppTheme.metaStyle(
+                    AppPalette.of(context),
+                    fontSize: 12.5,
+                  ),
                 ),
               ],
             ),
           ),
-          const MinbarPromoBanner(),
+          // const MinbarPromoBanner(),
           SectionHeaderBar(
             title: '${widget.category.name} (${widget.category.count})',
           ),
@@ -124,7 +132,10 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
                       children: [
                         Text(
                           _error!,
-                          style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 14),
+                          style: AppTheme.bodyStyle(
+                            AppPalette.of(context),
+                            fontSize: 14,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
@@ -141,7 +152,10 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
                     child: Center(
                       child: Text(
                         'لا توجد مقالات في هذا القسم.',
-                        style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 15),
+                        style: AppTheme.bodyStyle(
+                          AppPalette.of(context),
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                   )
@@ -228,7 +242,10 @@ class _PaginationBar extends StatelessWidget {
           if (i > 0 && sorted[i] - sorted[i - 1] > 1)
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Text('...', style: TextStyle(color: AppPalette.of(context).textMeta)),
+              child: Text(
+                '...',
+                style: TextStyle(color: AppPalette.of(context).textMeta),
+              ),
             ),
           _PageButton(
             label: '${sorted[i]}',
@@ -264,14 +281,20 @@ class _PageButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isActive ? AppPalette.of(context).primaryBrown : AppPalette.of(context).surfaceIvory,
+          color: isActive
+              ? AppPalette.of(context).primaryBrown
+              : AppPalette.of(context).surfaceIvory,
           border: Border.all(
-            color: isActive ? AppPalette.of(context).primaryBrown : AppPalette.of(context).borderLight,
+            color: isActive
+                ? AppPalette.of(context).primaryBrown
+                : AppPalette.of(context).borderLight,
           ),
         ),
         child: Text(
           label,
-          style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12.5,
+          style: AppTheme.metaStyle(
+            AppPalette.of(context),
+            fontSize: 12.5,
             color: isActive ? Colors.white : AppPalette.of(context).textPrimary,
           ),
         ),

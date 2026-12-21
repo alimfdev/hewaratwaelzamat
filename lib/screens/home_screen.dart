@@ -193,13 +193,14 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const MinbarPromoBanner(),
+          // const MinbarPromoBanner(),
           if (_usingSampleFallback)
             Container(
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppPalette.of(context).goldAccent.withValues(alpha: 0.16),
+                color: AppPalette.of(context).goldAccent
+                    .withValues(alpha: 0.16),
                 border: Border.all(color: AppPalette.of(context).goldAccent),
               ),
               child: Row(
@@ -208,7 +209,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: Text(
                       'وضع المعاينة المحلية (بيانات نموذجية من الموقع)',
-                      style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 12,
+                      style: AppTheme.metaStyle(
+                        AppPalette.of(context),
+                        fontSize: 12,
                         color: AppPalette.of(context).textPrimary,
                       ),
                     ),
@@ -228,7 +231,9 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: EdgeInsets.symmetric(vertical: 80),
               child: Center(
-                child: CircularProgressIndicator(color: AppPalette.of(context).accent),
+                child: CircularProgressIndicator(
+                  color: AppPalette.of(context).accent,
+                ),
               ),
             )
           else if (_errorMessage != null)
@@ -452,7 +457,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: Text(
                         tabTitles[i],
-                        style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 14,
+                        style: AppTheme.headingStyle(
+                          AppPalette.of(context),
+                          fontSize: 14,
                           fontWeight: selected
                               ? FontWeight.w700
                               : FontWeight.w500,
@@ -476,7 +483,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Center(
                       child: Text(
                         'لا توجد منشورات في هذا التبويب حالياً.',
-                        style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 13),
+                        style: AppTheme.metaStyle(
+                          AppPalette.of(context),
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   )
@@ -552,7 +562,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: AppPalette.of(context).surfaceIvory,
-                      border: Border.all(color: AppPalette.of(context).borderLight),
+                      border: Border.all(
+                        color: AppPalette.of(context).borderLight,
+                      ),
                       borderRadius: BorderRadius.circular(2),
                     ),
                     child: Row(
@@ -560,7 +572,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           cat.name,
-                          style: AppTheme.headingStyle(AppPalette.of(context), fontSize: 13.5,
+                          style: AppTheme.headingStyle(
+                            AppPalette.of(context),
+                            fontSize: 13.5,
                             color: AppPalette.of(context).textPrimary,
                             height: 1.2,
                           ),
@@ -574,7 +588,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: AppPalette.of(context).primaryBrown,
                           child: Text(
                             '${cat.count}',
-                            style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 11,
+                            style: AppTheme.metaStyle(
+                              AppPalette.of(context),
+                              fontSize: 11,
                               color: Colors.white,
                             ),
                           ),
@@ -623,7 +639,10 @@ class _CategoryShowcaseBlock extends StatelessWidget {
                     child: Center(
                       child: Text(
                         'لا توجد مقالات متاحة حالياً.',
-                        style: AppTheme.metaStyle(AppPalette.of(context), fontSize: 13),
+                        style: AppTheme.metaStyle(
+                          AppPalette.of(context),
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   )
