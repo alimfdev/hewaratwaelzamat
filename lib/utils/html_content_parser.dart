@@ -310,10 +310,14 @@ class HtmlContentParser {
       }
     }
 
-    // 4. Compact consecutive paragraph / list item blocks in chunks (max ~2000 chars per block)
+    // 4. Filter out trailing boilerplate sections (قناة اليوتيوب, مواضيع شبيهة, مواضيع مشابهة, related links)
+    // BEFORE compacting so both plain text and rich spans are cleanly removed.
+    final filteredBlocks = _stripTrailingBoilerplate(blocks);
+
+    // 5. Compact consecutive paragraph / list item blocks in chunks (max ~2000 chars per block)
     // to optimize performance and prevent widget tree bloat or huge SelectableText overflow.
     final compactedBlocks = <ContentBlock>[];
-    for (final block in blocks) {
+    for (final block in filteredBlocks) {
       if ((block.type == ContentBlockType.paragraph ||
               block.type == ContentBlockType.listItem) &&
           compactedBlocks.isNotEmpty &&
@@ -321,7 +325,12 @@ class HtmlContentParser {
           compactedBlocks.last.text.length < 2000) {
         final last = compactedBlocks.removeLast();
         final combinedText = '${last.text}\n\n${block.text}';
-        final combinedSpans = <RichTextSpanData>[...last.spans, ...block.spans];
+        final combinedSpans = <RichTextSpanData>[
+          ...last.spans,
+          if (last.spans.isNotEmpty && block.spans.isNotEmpty)
+            const RichTextSpanData(text: '\n\n'),
+          ...block.spans,
+        ];
         compactedBlocks.add(
           ContentBlock(
             type: block.type,
@@ -334,55 +343,98 @@ class HtmlContentParser {
       }
     }
 
-    // 5. Filter out trailing boilerplate sections (قناة اليوتيوب, مواضيع شبيهة, مواضيع مشابهة)
-    final filteredBlocks = <ContentBlock>[];
-    for (var block in compactedBlocks) {
-      final text = block.text;
-      final trimmed = text.trim();
+    return compactedBlocks;
+  }
 
-      if (trimmed == 'قناة اليوتيوب' ||
-          trimmed == 'مواضيع شبيهة' ||
-          trimmed == 'مواضيع مشابهة' ||
-          trimmed.contains('youtube.com/@menbar_zedan')) {
+  static const List<String> _trailingBoilerplateMarkers = [
+    'مواضيع شبيهة',
+    'مواضيع مشابهة',
+    'مقالات شبيهة',
+    'قناة اليوتيوب',
+    'youtube.com/@menbar_zedan',
+  ];
+
+  static int _findBoilerplateIndex(String text) {
+    var cutIdx = -1;
+    for (final marker in _trailingBoilerplateMarkers) {
+      final idx = text.indexOf(marker);
+      if (idx != -1 && (cutIdx == -1 || idx < cutIdx)) {
+        cutIdx = idx;
+      }
+    }
+    return cutIdx;
+  }
+
+  static bool _isChannelUrl(String? url) =>
+      url != null && url.toLowerCase().contains('youtube.com/@menbar_zedan');
+
+  static List<RichTextSpanData> _truncateSpansAtBoilerplate(
+    List<RichTextSpanData> spans,
+  ) {
+    final result = <RichTextSpanData>[];
+    for (final span in spans) {
+      if (_isChannelUrl(span.url)) {
         break;
       }
-
-      if (text.contains('مواضيع شبيهة') ||
-          text.contains('مواضيع مشابهة') ||
-          text.contains('قناة اليوتيوب')) {
-        final idx = text.indexOf('مواضيع شبيهة');
-        final idx2 = text.indexOf('مواضيع مشابهة');
-        final idx3 = text.indexOf('قناة اليوتيوب');
-
-        var cutIdx = text.length;
-        for (final pos in [idx, idx2, idx3]) {
-          if (pos != -1 && pos < cutIdx) {
-            cutIdx = pos;
-          }
-        }
-
-        if (cutIdx > 0 && cutIdx < text.length) {
-          block = ContentBlock(
-            type: block.type,
-            text: text.substring(0, cutIdx).trim(),
-            spans: block.spans,
-            headingLevel: block.headingLevel,
-            color: block.color,
-            imageUrl: block.imageUrl,
-            caption: block.caption,
-            videoUrl: block.videoUrl,
-            pdfUrl: block.pdfUrl,
+      final cutIdx = _findBoilerplateIndex(span.text);
+      if (cutIdx != -1) {
+        final prefix = span.text.substring(0, cutIdx).trimRight();
+        if (prefix.isNotEmpty) {
+          result.add(
+            RichTextSpanData(
+              text: prefix,
+              url: span.url,
+              isBold: span.isBold,
+              color: span.color,
+            ),
           );
-          if (block.text.isNotEmpty) {
-            filteredBlocks.add(block);
-          }
+        }
+        break;
+      }
+      result.add(span);
+    }
+    return result;
+  }
+
+  static List<ContentBlock> _stripTrailingBoilerplate(
+    List<ContentBlock> blocks,
+  ) {
+    final filteredBlocks = <ContentBlock>[];
+    for (final block in blocks) {
+      final text = block.text;
+      final hasChannelSpan = block.spans.any((s) => _isChannelUrl(s.url));
+      final cutIdx = _findBoilerplateIndex(text);
+
+      if (cutIdx != -1 || hasChannelSpan) {
+        final trimmedText = cutIdx == -1
+            ? _truncateSpansAtBoilerplate(block.spans)
+                  .map((s) => s.text)
+                  .join()
+                  .trim()
+            : text.substring(0, cutIdx).trim();
+
+        final trimmedSpans = _truncateSpansAtBoilerplate(block.spans);
+
+        if (trimmedText.isNotEmpty && trimmedSpans.isNotEmpty) {
+          filteredBlocks.add(
+            ContentBlock(
+              type: block.type,
+              text: trimmedText,
+              spans: trimmedSpans,
+              headingLevel: block.headingLevel,
+              color: block.color,
+              imageUrl: block.imageUrl,
+              caption: block.caption,
+              videoUrl: block.videoUrl,
+              pdfUrl: block.pdfUrl,
+            ),
+          );
         }
         break;
       }
 
       filteredBlocks.add(block);
     }
-
     return filteredBlocks;
   }
 
