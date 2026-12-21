@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/blog_models.dart';
@@ -35,11 +38,47 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _selectedVideoTab = 0;
 
+  static const _exitConfirmDuration = Duration(seconds: 2);
+  Timer? _exitResetTimer;
+  bool _exitArmed = false;
+  bool _isDrawerOpen = false;
+
+  void _handleBackPress() {
+    if (_exitArmed) {
+      _exitResetTimer?.cancel();
+      _exitArmed = false;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      SystemNavigator.pop();
+      return;
+    }
+
+    _exitArmed = true;
+    _exitResetTimer?.cancel();
+    _exitResetTimer = Timer(_exitConfirmDuration, () {
+      _exitArmed = false;
+    });
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('اضغط رجوع مرة أخرى للخروج من التطبيق'),
+          duration: _exitConfirmDuration,
+        ),
+      );
+  }
+
   @override
   void initState() {
     super.initState();
     _activeRepo = widget.repository;
     _loadHomeData();
+  }
+
+  @override
+  void dispose() {
+    _exitResetTimer?.cancel();
+    super.dispose();
   }
 
   BlogCategory? _findCategory(List<BlogCategory> list, String keyword) {
@@ -186,65 +225,80 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BoxedPageScaffold(
-      repository: _activeRepo,
-      categories: _categories,
-      onRefresh: _loadHomeData,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // const MinbarPromoBanner(),
-          if (_usingSampleFallback)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppPalette.of(context).goldAccent
-                    .withValues(alpha: 0.16),
-                border: Border.all(color: AppPalette.of(context).goldAccent),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'وضع المعاينة المحلية (بيانات نموذجية من الموقع)',
-                      style: AppTheme.metaStyle(
-                        AppPalette.of(context),
-                        fontSize: 12,
-                        color: AppPalette.of(context).textPrimary,
+    return PopScope(
+      canPop: _isDrawerOpen,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackPress();
+      },
+      child: BoxedPageScaffold(
+        repository: _activeRepo,
+        categories: _categories,
+        onRefresh: _loadHomeData,
+        onDrawerChanged: (isOpened) {
+          if (_isDrawerOpen != isOpened) {
+            setState(() => _isDrawerOpen = isOpened);
+          }
+        },
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // const MinbarPromoBanner(),
+            if (_usingSampleFallback)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppPalette.of(context).goldAccent
+                      .withValues(alpha: 0.16),
+                  border: Border.all(color: AppPalette.of(context).goldAccent),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'وضع المعاينة المحلية (بيانات نموذجية من الموقع)',
+                        style: AppTheme.metaStyle(
+                          AppPalette.of(context),
+                          fontSize: 12,
+                          color: AppPalette.of(context).textPrimary,
+                        ),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      _activeRepo = widget.repository;
-                      _usingSampleFallback = false;
-                      _loadHomeData();
-                    },
-                    child: const Text('الاتصال بالموقع'),
-                  ),
-                ],
-              ),
-            ),
-          if (_loading)
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 80),
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: AppPalette.of(context).accent,
+                    TextButton(
+                      onPressed: () {
+                        _activeRepo = widget.repository;
+                        _usingSampleFallback = false;
+                        _loadHomeData();
+                      },
+                      child: const Text('الاتصال بالموقع'),
+                    ),
+                  ],
                 ),
               ),
-            )
-          else if (_errorMessage != null)
-            _ErrorStateBox(
-              message: _errorMessage!,
-              onRetry: _loadHomeData,
-              onPreviewSample: _enableSamplePreview,
-            )
-          else
-            _buildSections(context),
-        ],
+            if (_loading)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 80),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: AppPalette.of(context).accent,
+                  ),
+                ),
+              )
+            else if (_errorMessage != null)
+              _ErrorStateBox(
+                message: _errorMessage!,
+                onRetry: _loadHomeData,
+                onPreviewSample: _enableSamplePreview,
+              )
+            else
+              _buildSections(context),
+          ],
+        ),
       ),
     );
   }

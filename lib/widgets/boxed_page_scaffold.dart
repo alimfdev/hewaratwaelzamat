@@ -19,6 +19,7 @@ class BoxedPageScaffold extends StatefulWidget {
     required this.body,
     this.activeCategoryId,
     this.onRefresh,
+    this.onDrawerChanged,
   });
 
   final BlogRepository repository;
@@ -26,6 +27,7 @@ class BoxedPageScaffold extends StatefulWidget {
   final Widget body;
   final int? activeCategoryId;
   final Future<void> Function()? onRefresh;
+  final DrawerCallback? onDrawerChanged;
 
   @override
   State<BoxedPageScaffold> createState() => _BoxedPageScaffoldState();
@@ -182,6 +184,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: AppPalette.of(context).parchmentBg,
+      onDrawerChanged: widget.onDrawerChanged,
       drawer: SiteDrawer(
         categories: widget.categories,
         onHomeTap: _navigateHome,
