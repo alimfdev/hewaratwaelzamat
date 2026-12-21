@@ -31,10 +31,23 @@ class PostThumbnail extends StatelessWidget {
             Image.network(
               post.featuredImageUrl!,
               fit: BoxFit.cover,
+              cacheWidth: 720,
+              gaplessPlayback: true,
               errorBuilder: (_, _, _) => const _ImagePlaceholder(),
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return const _ImagePlaceholder();
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded) return child;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const _ImagePlaceholder(),
+                    AnimatedOpacity(
+                      opacity: frame == null ? 0.0 : 1.0,
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOut,
+                      child: child,
+                    ),
+                  ],
+                );
               },
             )
           else

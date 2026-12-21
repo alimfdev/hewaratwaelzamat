@@ -893,135 +893,126 @@ class SectionHeaderBar extends StatelessWidget {
   }
 }
 
-/// Footer social banner strip (#292929) + copyright bar (#28211C).
+/// Sleek, compact social links footer shared across all screens.
 class SiteFooter extends StatelessWidget {
   const SiteFooter({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isCompact = MediaQuery.sizeOf(context).width < 600;
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          color: AppPalette.of(context).footerSocialBg,
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-          child: Center(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 0,
-              runSpacing: 8,
-              children: [
-                _SocialBannerTile(
-                  title: 'Youtube',
-                  subtitle: 'تابعنا على اليوتيوب',
-                  color: AppPalette.of(context).youtubeRed,
-                  icon: Icons.play_arrow,
-                  width: isCompact ? 280 : 250,
-                  onTap: () => launchExternalUrl(context, kYoutubeUrl),
+    final palette = AppPalette.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+      decoration: BoxDecoration(
+        color: palette.isDark
+            ? const Color(0xFF14100C)
+            : const Color(0xFF28211C),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1180),
+          child: Column(
+            children: [
+              Text(
+                'تابعنا على المنصات الرسمية',
+                style: AppTheme.metaStyle(
+                  palette,
+                  fontSize: 12,
+                  color: palette.footerText,
                 ),
-                _SocialBannerTile(
-                  title: 'TikTok',
-                  subtitle: ' تابعنا على التيك توك',
-                  color: AppPalette.of(context).tiktok,
-                  icon: Icons.tiktok,
-                  width: isCompact ? 280 : 250,
-                  onTap: () => launchExternalUrl(context, kTiktokUrl),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _SocialChipButton(
+                    label: 'يوتيوب',
+                    icon: Icons.play_arrow_rounded,
+                    color: palette.youtubeRed,
+                    onTap: () => launchExternalUrl(context, kYoutubeUrl),
+                  ),
+                  _SocialChipButton(
+                    label: 'تيك توك',
+                    icon: Icons.tiktok,
+                    color: const Color(0xFF111111),
+                    borderColor: Colors.white.withValues(alpha: 0.16),
+                    onTap: () => launchExternalUrl(context, kTiktokUrl),
+                  ),
+                  _SocialChipButton(
+                    label: 'فيسبوك',
+                    icon: Icons.facebook,
+                    color: palette.facebookBlue,
+                    onTap: () => launchExternalUrl(context, kFacebookUrl),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '© ${DateTime.now().year} - موقع حوارات وإلزامات',
+                textAlign: TextAlign.center,
+                style: AppTheme.metaStyle(
+                  palette,
+                  fontSize: 11.5,
+                  color: palette.footerText.withValues(alpha: 0.8),
                 ),
-                _SocialBannerTile(
-                  title: 'Facebook',
-                  subtitle: ' تابعنا على الفيسبوك',
-                  color: AppPalette.of(context).facebookBlue,
-                  icon: Icons.facebook,
-                  width: isCompact ? 280 : 250,
-                  onTap: () => launchExternalUrl(context, kFacebookUrl),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        Container(
-          width: double.infinity,
-          color: AppPalette.of(context).footerCopyrightBg,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Text(
-            '© ${DateTime.now().year} - موقع حوارات وإلزامات. All Rights Reserved.',
-            textAlign: TextAlign.center,
-            style: AppTheme.metaStyle(
-              AppPalette.of(context),
-              fontSize: 12,
-              color: AppPalette.of(context).footerText,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _SocialBannerTile extends StatelessWidget {
-  const _SocialBannerTile({
-    required this.title,
-    required this.subtitle,
-    required this.color,
+class _SocialChipButton extends StatelessWidget {
+  const _SocialChipButton({
+    required this.label,
     required this.icon,
-    required this.width,
+    required this.color,
     required this.onTap,
+    this.borderColor,
   });
 
-  final String title;
-  final String subtitle;
-  final Color color;
+  final String label;
   final IconData icon;
-  final double width;
+  final Color color;
+  final Color? borderColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        width: width,
-        color: color,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            SizedBox(
-              width: 36,
-              height: 36,
-              child: Icon(icon, color: Colors.white, size: 22),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.headingStyle(
-                      AppPalette.of(context),
-                      fontSize: 14,
-                      color: Colors.white,
-                      height: 1.2,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.metaStyle(
-                      AppPalette.of(context),
-                      fontSize: 11.5,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-                  ),
-                ],
+    return Material(
+      color: color,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: borderColor != null
+            ? BorderSide(color: borderColor!)
+            : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: Colors.white, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: AppTheme.headingStyle(
+                  AppPalette.of(context),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  height: 1.15,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
