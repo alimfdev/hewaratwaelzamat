@@ -8,6 +8,7 @@ import '../screens/post_detail_screen.dart';
 import '../screens/search_screen.dart';
 import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
+import 'app_bottom_navigation_bar.dart';
 import 'site_chrome.dart';
 
 /// Shared modern app shell matching HomeScreen with a floating SliverAppBar,
@@ -258,16 +259,8 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
               child: scrollView,
             )
           : scrollView,
-      floatingActionButton: AnimatedScale(
-        scale: _showBackToTop ? 1.0 : 0.0,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutBack,
-        child: AnimatedOpacity(
-          opacity: _showBackToTop ? 1.0 : 0.0,
-          duration: const Duration(milliseconds: 180),
-          child: IgnorePointer(
-            ignoring: !_showBackToTop,
-            child: FloatingActionButton.small(
+      floatingActionButton: _showBackToTop
+          ? FloatingActionButton.small(
               heroTag: null,
               onPressed: _scrollToTop,
               backgroundColor: palette.primaryBrown,
@@ -277,10 +270,16 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
-            ),
-          ),
-        ),
-      ),
+            )
+          : null,
+      // bottomNavigationBar: AppBottomNavigationBar(
+      //   canPop: canPop,
+      //   onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+      //   onHomeTap: canPop ? _navigateHome : null,
+      //   onSearchTap: widget.showSearchAction ? _openSearch : null,
+      //   onFavoritesTap: widget.showFavoritesAction ? _openFavorites : null,
+      //   onBackTap: canPop ? () => Navigator.of(context).maybePop() : null,
+      // ),
     );
   }
 }

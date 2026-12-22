@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/blog_models.dart';
 import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_bottom_navigation_bar.dart';
 import '../widgets/boxed_page_scaffold.dart';
 import '../widgets/home_modern_widgets.dart';
 import '../widgets/site_chrome.dart';
@@ -395,16 +396,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        floatingActionButton: AnimatedScale(
-          scale: _showBackToTop ? 1.0 : 0.0,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutBack,
-          child: AnimatedOpacity(
-            opacity: _showBackToTop ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 180),
-            child: IgnorePointer(
-              ignoring: !_showBackToTop,
-              child: FloatingActionButton.small(
+        floatingActionButton: _showBackToTop
+            ? FloatingActionButton.small(
                 heroTag: null,
                 onPressed: _scrollToTop,
                 backgroundColor: palette.primaryBrown,
@@ -414,10 +407,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
-              ),
-            ),
-          ),
-        ),
+              )
+            : null,
+        // bottomNavigationBar: AppBottomNavigationBar(
+        //   canPop: false,
+        //   selectedIndex: 0,
+        //   onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+        //   onHomeTap: _scrollToTop,
+        //   onSearchTap: _openSearch,
+        //   onFavoritesTap: _openFavorites,
+        // ),
       ),
     );
   }
@@ -474,7 +473,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'منبر وزيدان',
+                      'الصفحة الرئيسية',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.headingStyle(

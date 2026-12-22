@@ -12,6 +12,10 @@ import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child) {
   return MaterialApp(
+    localizationsDelegates: const [
+      DefaultMaterialLocalizations.delegate,
+      DefaultWidgetsLocalizations.delegate,
+    ],
     locale: const Locale('ar'),
     theme: AppTheme.buildTheme(),
     home: AppearanceScope(
