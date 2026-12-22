@@ -10,24 +10,35 @@ import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
 import 'site_chrome.dart';
 
-/// Shared boxed page frame matching 7ewaratwelzamat.com's 1280px parchment-framed layout.
+/// Shared modern app shell matching HomeScreen with a floating SliverAppBar,
+/// smooth bouncing scroll physics, drawer navigation, and compact footer.
 class BoxedPageScaffold extends StatefulWidget {
   const BoxedPageScaffold({
     super.key,
     required this.repository,
     required this.categories,
     required this.body,
+    this.title,
     this.activeCategoryId,
     this.onRefresh,
     this.onDrawerChanged,
+    this.maxContentWidth = 1180,
+    this.showSearchAction = true,
+    this.showFavoritesAction = true,
+    this.extraActions = const [],
   });
 
   final BlogRepository repository;
   final List<BlogCategory> categories;
   final Widget body;
+  final String? title;
   final int? activeCategoryId;
   final Future<void> Function()? onRefresh;
   final DrawerCallback? onDrawerChanged;
+  final double maxContentWidth;
+  final bool showSearchAction;
+  final bool showFavoritesAction;
+  final List<Widget> extraActions;
 
   @override
   State<BoxedPageScaffold> createState() => _BoxedPageScaffoldState();
@@ -53,7 +64,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
 
   void _onScroll() {
     final shouldShow =
-        _scrollController.hasClients && _scrollController.offset > 300;
+        _scrollController.hasClients && _scrollController.offset > 360;
     if (shouldShow != _showBackToTop) {
       setState(() => _showBackToTop = shouldShow);
     }
@@ -63,8 +74,8 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
     if (!_scrollController.hasClients) return;
     _scrollController.animateTo(
       0,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOut,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -131,59 +142,113 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     final width = MediaQuery.sizeOf(context).width;
-    final horizontalPad = width >= 900 ? 28.0 : 12.0;
+    final isWide = width >= 880;
+    final horizontalPad = isWide ? 24.0 : 14.0;
+    final canPop = Navigator.of(context).canPop();
 
-    final content = SingleChildScrollView(
+    final scrollView = CustomScrollView(
       controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1280),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppPalette.of(context).surfaceIvory,
-              boxShadow: width >= 900
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.22),
-                        blurRadius: 6,
-                      ),
-                    ]
-                  : null,
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        SliverAppBar(
+          floating: true,
+          snap: true,
+          elevation: 0,
+          scrolledUnderElevation: 2,
+          backgroundColor: palette.navBrown,
+          foregroundColor: Colors.white,
+          toolbarHeight: 58,
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1.5),
+            child: Container(
+              height: 1.5,
+              color: palette.goldAccent.withValues(alpha: 0.45),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SiteNavBar(
-                  categories: widget.categories,
-                  activeCategoryId: widget.activeCategoryId,
-                  onHomeTap: _navigateHome,
-                  onAboutTap: _openAbout,
-                  onContactTap: _openContact,
-                  onCategoryTap: _openCategory,
-                  onSearchTap: _openSearch,
-                  onFavoritesTap: _openFavorites,
-                  onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalPad,
-                    vertical: 12,
+          ),
+          leading: canPop
+              ? IconButton(
+                  tooltip: 'رجوع',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
                   ),
-                  child: widget.body,
+                )
+              : IconButton(
+                  tooltip: 'القائمة',
+                  onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                  icon: const Icon(Icons.menu, color: Colors.white),
                 ),
-                const SiteFooter(),
-              ],
+          titleSpacing: 4,
+          title: Text(
+            widget.title ?? 'حوارات وإلزامات',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.headingStyle(
+              palette,
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              height: 1.2,
+            ),
+          ),
+          actions: [
+            ...widget.extraActions,
+            if (widget.showFavoritesAction)
+              IconButton(
+                tooltip: 'المفضلة',
+                onPressed: _openFavorites,
+                icon: const Icon(
+                  Icons.bookmark_outline_rounded,
+                  color: Colors.white,
+                ),
+              ),
+            if (widget.showSearchAction)
+              IconButton(
+                tooltip: 'بحث',
+                onPressed: _openSearch,
+                icon: const Icon(Icons.search_rounded, color: Colors.white),
+              ),
+            const AppearanceToggleButton(),
+            if (canPop)
+              IconButton(
+                tooltip: 'القائمة',
+                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                icon: const Icon(Icons.menu, color: Colors.white),
+              ),
+            const SizedBox(width: 2),
+          ],
+        ),
+        SliverToBoxAdapter(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: widget.maxContentWidth),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  16,
+                  horizontalPad,
+                  28,
+                ),
+                child: widget.body,
+              ),
             ),
           ),
         ),
-      ),
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: Align(alignment: Alignment.bottomCenter, child: SiteFooter()),
+        ),
+      ],
     );
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: AppPalette.of(context).parchmentBg,
+      backgroundColor: palette.surfaceIvory,
       onDrawerChanged: widget.onDrawerChanged,
       drawer: SiteDrawer(
         categories: widget.categories,
@@ -194,32 +259,37 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
         onAboutTap: _openAbout,
         onContactTap: _openContact,
       ),
-      body: SafeArea(
-        child: widget.onRefresh != null
-            ? RefreshIndicator(
-                color: AppPalette.of(context).accent,
-                onRefresh: widget.onRefresh!,
-                child: content,
-              )
-            : content,
-      ),
-      floatingActionButton: _showBackToTop
-          ? SizedBox(
-              width: 40,
-              height: 40,
-              child: FloatingActionButton(
-                heroTag: null,
-                onPressed: _scrollToTop,
-                backgroundColor: AppPalette.of(context).primaryBrown,
-                foregroundColor: Colors.white,
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(2),
-                ),
-                child: const Icon(Icons.arrow_upward, size: 20),
-              ),
+      body: widget.onRefresh != null
+          ? RefreshIndicator(
+              color: palette.accent,
+              backgroundColor: palette.cardWhite,
+              onRefresh: widget.onRefresh!,
+              child: scrollView,
             )
-          : null,
+          : scrollView,
+      floatingActionButton: AnimatedScale(
+        scale: _showBackToTop ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutBack,
+        child: AnimatedOpacity(
+          opacity: _showBackToTop ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 180),
+          child: IgnorePointer(
+            ignoring: !_showBackToTop,
+            child: FloatingActionButton.small(
+              heroTag: null,
+              onPressed: _scrollToTop,
+              backgroundColor: palette.primaryBrown,
+              foregroundColor: Colors.white,
+              elevation: 3,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

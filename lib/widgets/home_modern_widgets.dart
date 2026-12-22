@@ -1343,6 +1343,163 @@ class _HomeLoadingSkeletonState extends State<HomeLoadingSkeleton>
   }
 }
 
+/// Responsive post collection: compact horizontal rows on phones,
+/// rounded editorial card grid on tablets and desktop screens.
+class ModernPostGrid extends StatelessWidget {
+  const ModernPostGrid({
+    super.key,
+    required this.posts,
+    required this.onPostTap,
+    this.showExcerpt = true,
+  });
+
+  final List<BlogPost> posts;
+  final ValueChanged<BlogPost> onPostTap;
+  final bool showExcerpt;
+
+  @override
+  Widget build(BuildContext context) {
+    if (posts.isEmpty) return const SizedBox.shrink();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 560) {
+          return Column(
+            children: [
+              for (var i = 0; i < posts.length; i++) ...[
+                EditorialListCard(
+                  post: posts[i],
+                  onTap: () => onPostTap(posts[i]),
+                ),
+                if (i < posts.length - 1) const SizedBox(height: 10),
+              ],
+            ],
+          );
+        }
+
+        final cols = constraints.maxWidth >= 860 ? 3 : 2;
+        const spacing = 14.0;
+        final itemWidth = (constraints.maxWidth - spacing * (cols - 1)) / cols;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: 16,
+          children: [
+            for (final post in posts)
+              SizedBox(
+                width: itemWidth,
+                child: ModernStoryCard(
+                  post: post,
+                  showExcerpt: showExcerpt,
+                  imageHeight: 160,
+                  onTap: () => onPostTap(post),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Pulsing skeleton for article listing screens (archive, search, etc.).
+class ArticleListSkeleton extends StatefulWidget {
+  const ArticleListSkeleton({super.key, this.itemCount = 5});
+
+  final int itemCount;
+
+  @override
+  State<ArticleListSkeleton> createState() => _ArticleListSkeletonState();
+}
+
+class _ArticleListSkeletonState extends State<ArticleListSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, _) {
+        final t = Curves.easeInOut.transform(_pulseController.value);
+        final baseColor = palette.isDark
+            ? const Color(0xFF28211B)
+            : const Color(0xFFEAE3D5);
+        final highlightColor = palette.isDark
+            ? const Color(0xFF382F27)
+            : const Color(0xFFF5F0E6);
+        final color = Color.lerp(baseColor, highlightColor, t) ?? baseColor;
+
+        Widget box({
+          double? width,
+          required double height,
+          double radius = 12,
+        }) {
+          return Container(
+            width: width,
+            height: height,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(radius),
+            ),
+          );
+        }
+
+        return Column(
+          children: [
+            for (var i = 0; i < widget.itemCount; i++) ...[
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: modernCardDecoration(
+                  palette,
+                  radius: 14,
+                  elevated: false,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          box(width: 72, height: 10, radius: 5),
+                          const SizedBox(height: 8),
+                          box(width: double.infinity, height: 14, radius: 6),
+                          const SizedBox(height: 6),
+                          box(width: 150, height: 14, radius: 6),
+                          const SizedBox(height: 10),
+                          box(width: 96, height: 10, radius: 5),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    box(width: 102, height: 92, radius: 12),
+                  ],
+                ),
+              ),
+              if (i < widget.itemCount - 1) const SizedBox(height: 10),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// Optional micro-helper to keep section loading safe without leaks.
 Future<T?> runSafely<T>(Future<T> future) async {
   try {

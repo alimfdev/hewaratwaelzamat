@@ -374,7 +374,7 @@ class AppTheme {
       brightness: brightness,
       colorScheme: colorScheme,
       extensions: [palette],
-      scaffoldBackgroundColor: palette.parchmentBg,
+      scaffoldBackgroundColor: palette.surfaceIvory,
       dividerColor: palette.borderLight,
       appBarTheme: AppBarTheme(
         backgroundColor: palette.navBrown,
@@ -387,19 +387,19 @@ class AppTheme {
         fillColor: palette.cardWhite,
         hintStyle: TextStyle(color: palette.textMeta),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 12,
+          horizontal: 16,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: palette.borderLight),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: palette.borderLight),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: palette.accent, width: 1.5),
         ),
       ),
@@ -408,9 +408,25 @@ class AppTheme {
           backgroundColor: palette.primaryBrown,
           foregroundColor: Colors.white,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: palette.accent,
+          side: BorderSide(color: palette.accent.withValues(alpha: 0.45)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.cardWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
     );
   }

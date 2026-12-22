@@ -11,8 +11,8 @@ import '../theme/app_theme.dart';
 import '../utils/favorites_store.dart';
 import '../utils/html_content_parser.dart';
 import '../widgets/boxed_page_scaffold.dart';
+import '../widgets/home_modern_widgets.dart';
 import '../widgets/image_viewer_dialog.dart';
-import '../widgets/post_cards.dart';
 import '../widgets/site_chrome.dart';
 import '../widgets/youtube_player_widget.dart';
 
@@ -344,78 +344,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       child: BoxedPageScaffold(
         repository: widget.repository,
         categories: widget.categories,
+        title: primaryCategory?.name ?? 'قراءة المقال',
         activeCategoryId: post.primaryCategoryId,
+        maxContentWidth: 880,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Breadcrumb
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  InkWell(
-                    onTap: () =>
-                        Navigator.of(context).popUntil((r) => r.isFirst),
-                    child: Text(
-                      'الصفحة الرئيسية',
-                      style: AppTheme.metaStyle(
-                        AppPalette.of(context),
-                        fontSize: 12.5,
-                        color: AppPalette.of(context).accent,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '‹',
-                    style: TextStyle(color: AppPalette.of(context).textMeta),
-                  ),
-                  if (primaryCategory != null) ...[
-                    InkWell(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => CategoryArchiveScreen(
-                            repository: widget.repository,
-                            categories: widget.categories,
-                            category: primaryCategory,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        primaryCategory.name,
-                        style: AppTheme.metaStyle(
-                          AppPalette.of(context),
-                          fontSize: 12.5,
-                          color: AppPalette.of(context).accent,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '‹',
-                      style: TextStyle(color: AppPalette.of(context).textMeta),
-                    ),
-                  ],
-                  Text(
-                    post.title,
-                    style: AppTheme.metaStyle(
-                      AppPalette.of(context),
-                      fontSize: 12.5,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-
-            // const MinbarPromoBanner(),
+            // Main Article Card
             Container(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppPalette.of(context).cardWhite,
-                border: Border.all(color: AppPalette.of(context).borderLight),
+              decoration: modernCardDecoration(
+                AppPalette.of(context),
+                radius: 20,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -423,11 +363,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   if (post.featuredImageUrl != null &&
                       post.featuredImageUrl!.isNotEmpty) ...[
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: Image.network(
-                        post.featuredImageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      borderRadius: BorderRadius.circular(14),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: SmoothPostImage(
+                          url: post.featuredImageUrl,
+                          cacheWidth: 1080,
+                        ),
                       ),
                     ),
                     if (post.featuredCaption != null) ...[
@@ -437,7 +379,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         textAlign: TextAlign.center,
                         style: AppTheme.metaStyle(
                           AppPalette.of(context),
-                          fontSize: 13,
+                          fontSize: 12.5,
                         ),
                       ),
                     ],
@@ -447,36 +389,71 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        color: AppPalette.of(context).primaryBrown,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          post.primaryCategoryName,
-                          style: AppTheme.metaStyle(
-                            AppPalette.of(context),
-                            fontSize: 11.5,
-                            color: Colors.white,
+                      Material(
+                        color: AppPalette.of(context).goldAccent
+                            .withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(20),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: primaryCategory == null
+                              ? null
+                              : () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => CategoryArchiveScreen(
+                                      repository: widget.repository,
+                                      categories: widget.categories,
+                                      category: primaryCategory,
+                                    ),
+                                  ),
+                                ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              post.primaryCategoryName,
+                              style: AppTheme.headingStyle(
+                                AppPalette.of(context),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF2B1606),
+                                height: 1.15,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: FavoritesScope.of(context).isFavorite(post.id)
-                            ? 'إزالة من المفضلة'
-                            : 'حفظ في المفضلة',
-                        onPressed: () =>
-                            FavoritesScope.of(context)
-                                .toggleFavorite(post, context),
-                        icon: Icon(
-                          FavoritesScope.of(context).isFavorite(post.id)
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_outline_rounded,
-                          color: FavoritesScope.of(context).isFavorite(post.id)
-                              ? AppPalette.of(context).primaryBrown
-                              : AppPalette.of(context).textMeta,
-                          size: 24,
+                      Material(
+                        color: AppPalette.of(context).surfaceIvory,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: IconButton(
+                          tooltip:
+                              FavoritesScope.of(context).isFavorite(post.id)
+                              ? 'إزالة من المفضلة'
+                              : 'حفظ في المفضلة',
+                          onPressed: () =>
+                              FavoritesScope.of(context)
+                                  .toggleFavorite(post, context),
+                          icon: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            transitionBuilder: (child, anim) =>
+                                ScaleTransition(scale: anim, child: child),
+                            child: Icon(
+                              FavoritesScope.of(context).isFavorite(post.id)
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_outline_rounded,
+                              key: ValueKey(
+                                FavoritesScope.of(context).isFavorite(post.id),
+                              ),
+                              color:
+                                  FavoritesScope.of(context).isFavorite(post.id)
+                                  ? AppPalette.of(context).accent
+                                  : AppPalette.of(context).textMeta,
+                              size: 22,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -724,225 +701,261 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   // Prev / Next Post Navigation
                   if (prevPost != null || nextPost != null) ...[
                     const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: prevPost != null
-                              ? InkWell(
-                                  onTap: () =>
-                                      Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute(
-                                          builder: (_) => PostDetailScreen(
-                                            repository: widget.repository,
-                                            categories: widget.categories,
-                                            post: prevPost,
-                                            siblingPosts: siblings,
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: prevPost != null
+                                ? Material(
+                                    color: AppPalette.of(context).surfaceIvory,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      side: BorderSide(
+                                        color: AppPalette.of(context)
+                                            .borderLight,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      onTap: () =>
+                                          Navigator.of(context).pushReplacement(
+                                            MaterialPageRoute(
+                                              builder: (_) => PostDetailScreen(
+                                                repository: widget.repository,
+                                                categories: widget.categories,
+                                                post: prevPost,
+                                                siblingPosts: siblings,
+                                              ),
+                                            ),
                                           ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.arrow_back_rounded,
+                                                  size: 14,
+                                                  color: AppPalette.of(context)
+                                                      .accent,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'السابق',
+                                                  style: AppTheme.metaStyle(
+                                                    AppPalette.of(context),
+                                                    fontSize: 11.5,
+                                                    color: AppPalette.of(
+                                                      context,
+                                                    ).accent,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Text(
+                                              prevPost.title,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTheme.headingStyle(
+                                                AppPalette.of(context),
+                                                fontSize: 13,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '→ السابق ',
-                                        style: AppTheme.metaStyle(
-                                          AppPalette.of(context),
-                                          fontSize: 12,
-                                        ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: nextPost != null
+                                ? Material(
+                                    color: AppPalette.of(context).surfaceIvory,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      side: BorderSide(
+                                        color: AppPalette.of(context)
+                                            .borderLight,
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        prevPost.title,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTheme.headingStyle(
-                                          AppPalette.of(context),
-                                          fontSize: 13.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: nextPost != null
-                              ? InkWell(
-                                  onTap: () =>
-                                      Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute(
-                                          builder: (_) => PostDetailScreen(
-                                            repository: widget.repository,
-                                            categories: widget.categories,
-                                            post: nextPost,
-                                            siblingPosts: siblings,
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      onTap: () =>
+                                          Navigator.of(context).pushReplacement(
+                                            MaterialPageRoute(
+                                              builder: (_) => PostDetailScreen(
+                                                repository: widget.repository,
+                                                categories: widget.categories,
+                                                post: nextPost,
+                                                siblingPosts: siblings,
+                                              ),
+                                            ),
                                           ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.end,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  'التالي',
+                                                  style: AppTheme.metaStyle(
+                                                    AppPalette.of(context),
+                                                    fontSize: 11.5,
+                                                    color: AppPalette.of(
+                                                      context,
+                                                    ).accent,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Icon(
+                                                  Icons.arrow_forward_rounded,
+                                                  size: 14,
+                                                  color: AppPalette.of(context)
+                                                      .accent,
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Text(
+                                              nextPost.title,
+                                              textAlign: TextAlign.left,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTheme.headingStyle(
+                                                AppPalette.of(context),
+                                                fontSize: 13,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        'التالي ←',
-                                        style: AppTheme.metaStyle(
-                                          AppPalette.of(context),
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        nextPost.title,
-                                        textAlign: TextAlign.left,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTheme.headingStyle(
-                                          AppPalette.of(context),
-                                          fontSize: 13.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
 
-            // Related Posts Block: قد يعجبك ايضا
+            // Related Posts Block: قد يعجبك أيضاً
             if (_relatedPosts.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              const SectionHeaderBar(title: 'قد يعجبك ايضا'),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppPalette.of(context).cardWhite,
-                  border: Border.all(color: AppPalette.of(context).borderLight),
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cols = constraints.maxWidth >= 780
-                        ? 3
-                        : (constraints.maxWidth >= 500 ? 2 : 1);
-                    const spacing = 14.0;
-                    final itemWidth =
-                        (constraints.maxWidth - spacing * (cols - 1)) / cols;
-                    return Wrap(
-                      spacing: spacing,
-                      runSpacing: 16,
-                      children: [
-                        for (final rel in _relatedPosts)
-                          SizedBox(
-                            width: itemWidth,
-                            child: ClassicPostCard(
-                              post: rel,
-                              showExcerpt: false,
-                              onTap: () => openPostDetail(
-                                context,
-                                repository: widget.repository,
-                                categories: widget.categories,
-                                post: rel,
-                                siblingPosts: _relatedPosts,
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
+              const SizedBox(height: 26),
+              const HomeSectionHeader(title: 'قد يعجبك أيضاً'),
+              const SizedBox(height: 12),
+              ModernPostGrid(
+                posts: _relatedPosts,
+                showExcerpt: false,
+                onPostTap: (rel) => openPostDetail(
+                  context,
+                  repository: widget.repository,
+                  categories: widget.categories,
+                  post: rel,
+                  siblingPosts: _relatedPosts,
                 ),
               ),
             ],
 
             // Existing Comments
             if (_comments.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              SectionHeaderBar(title: 'التعليقات (${_comments.length})'),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppPalette.of(context).cardWhite,
-                  border: Border.all(color: AppPalette.of(context).borderLight),
-                ),
-                child: Column(
-                  children: [
-                    for (final c in _comments)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppPalette.of(context).surfaceIvory,
-                          border: Border.all(
-                            color: AppPalette.of(context).borderLight,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  c.authorName,
-                                  style: AppTheme.headingStyle(
-                                    AppPalette.of(context),
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                                Text(
-                                  HtmlContentParser.formatArabicDate(c.date),
-                                  style: AppTheme.metaStyle(
-                                    AppPalette.of(context),
-                                    fontSize: 11.5,
-                                  ),
-                                ),
-                              ],
+              const SizedBox(height: 26),
+              HomeSectionHeader(
+                title: 'التعليقات',
+                subtitle: '${_comments.length} تعليق',
+              ),
+              const SizedBox(height: 12),
+              for (final c in _comments)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: modernCardDecoration(
+                    AppPalette.of(context),
+                    radius: 14,
+                    elevated: false,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 15,
+                            backgroundColor: AppPalette.of(context).primaryBrown
+                                .withValues(alpha: 0.14),
+                            child: Icon(
+                              Icons.person_outline_rounded,
+                              size: 16,
+                              color: AppPalette.of(context).accent,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              c.content,
-                              style: AppTheme.bodyStyle(
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              c.authorName,
+                              style: AppTheme.headingStyle(
                                 AppPalette.of(context),
-                                fontSize: 14,
-                                height: 1.65,
+                                fontSize: 13.5,
                               ),
                             ),
-                          ],
+                          ),
+                          Text(
+                            HtmlContentParser.formatArabicDate(c.date),
+                            style: AppTheme.metaStyle(
+                              AppPalette.of(context),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        c.content,
+                        style: AppTheme.bodyStyle(
+                          AppPalette.of(context),
+                          fontSize: 14,
+                          height: 1.65,
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
 
-            // Comment Form: اترك رد
-            const SizedBox(height: 20),
-            const SectionHeaderBar(title: 'اترك رد'),
+            // Comment Form: اترك رداً
+            const SizedBox(height: 26),
+            const HomeSectionHeader(
+              title: 'اترك رداً',
+              subtitle: 'لن يتم نشر عنوان بريدك الإلكتروني',
+            ),
+            const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppPalette.of(context).cardWhite,
-                border: Border.all(color: AppPalette.of(context).borderLight),
+              decoration: modernCardDecoration(
+                AppPalette.of(context),
+                radius: 18,
               ),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'لن يتم نشر عنوان بريدك الإلكتروني.',
-                      textAlign: TextAlign.center,
-                      style: AppTheme.metaStyle(
-                        AppPalette.of(context),
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _commentController,
                       maxLines: 5,
@@ -1099,11 +1112,11 @@ class _ShareBar extends StatelessWidget {
                 //   icon: Icons.copy,
                 //   onTap: onCopyLink,
                 // ),
-                _ShareActionChip(
-                  label: 'فتح في المتصفح',
-                  icon: Icons.open_in_new,
-                  onTap: onOpenBrowser,
-                ),
+                // _ShareActionChip(
+                //   label: 'فتح في المتصفح',
+                //   icon: Icons.open_in_new,
+                //   onTap: onOpenBrowser,
+                // ),
               ],
             ),
           ),
@@ -1152,25 +1165,34 @@ class _ShareActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        color: AppPalette.of(context).primaryBrown,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: Colors.white),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: AppTheme.metaStyle(
-                AppPalette.of(context),
-                fontSize: 11.5,
-                color: Colors.white,
+    final palette = AppPalette.of(context);
+    return Material(
+      color: palette.primaryBrown.withValues(
+        alpha: palette.isDark ? 0.28 : 0.1,
+      ),
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: palette.accent),
+              const SizedBox(width: 5),
+              Text(
+                label.trim(),
+                style: AppTheme.headingStyle(
+                  palette,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: palette.accent,
+                  height: 1.15,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1246,12 +1268,16 @@ class _ArticleBlockWidget extends StatelessWidget {
         );
       case ContentBlockType.quote:
         return Container(
-          margin: const EdgeInsets.symmetric(vertical: 10),
-          padding: const EdgeInsets.all(14),
+          margin: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppPalette.of(context).surfaceIvory,
+            borderRadius: BorderRadius.circular(14),
             border: Border(
-              right: BorderSide(color: AppPalette.of(context).accent, width: 4),
+              right: BorderSide(
+                color: AppPalette.of(context).goldAccent,
+                width: 4,
+              ),
             ),
           ),
           child: SelectableText(
@@ -1266,7 +1292,7 @@ class _ArticleBlockWidget extends StatelessWidget {
         );
       case ContentBlockType.image:
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Column(
             children: [
               if (block.imageUrl != null)
@@ -1282,7 +1308,7 @@ class _ArticleBlockWidget extends StatelessWidget {
                       Hero(
                         tag: block.imageUrl!,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(12),
                           child: Image.network(
                             block.imageUrl!,
                             fit: BoxFit.contain,
@@ -1293,12 +1319,12 @@ class _ArticleBlockWidget extends StatelessWidget {
                       Container(
                         margin: const EdgeInsets.all(8),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 10,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
                           color: Colors.black54,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1341,7 +1367,7 @@ class _ArticleBlockWidget extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppPalette.of(context).footerSocialBg,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             children: [
@@ -1375,8 +1401,10 @@ class _ArticleBlockWidget extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppPalette.of(context).surfaceIvory,
-            border: Border.all(color: AppPalette.of(context).primaryBrown),
-            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: AppPalette.of(context).primaryBrown.withValues(alpha: 0.4),
+            ),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             children: [

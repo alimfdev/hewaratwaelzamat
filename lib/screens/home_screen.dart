@@ -474,7 +474,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'حوارات وإلزامات',
+                      'منبر وزيدان',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.headingStyle(

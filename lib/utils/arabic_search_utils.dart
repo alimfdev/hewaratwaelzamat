@@ -141,7 +141,7 @@ class ArabicSearchUtils {
       if (word.length >= 3 && word.endsWith('ا')) {
         final stem = word.substring(0, word.length - 1);
         if (!wordVars.contains(stem)) wordVars.add(stem);
-        final tanween = '${stem}ًا';
+        final tanween = '$stemًا';
         if (!wordVars.contains(tanween)) wordVars.add(tanween);
       }
 

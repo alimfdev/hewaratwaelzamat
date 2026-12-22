@@ -43,7 +43,7 @@ class ImageViewerDialog extends StatelessWidget {
                       child: CircularProgressIndicator(color: Colors.white),
                     );
                   },
-                  errorBuilder: (_, __, ___) => const Center(
+                  errorBuilder: (_, _, _) => const Center(
                     child: Text(
                       'تعذر تحميل الصورة',
                       style: TextStyle(color: Colors.white),
