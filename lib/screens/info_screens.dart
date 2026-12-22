@@ -78,7 +78,7 @@ class AboutScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  '  حوارات وإلزامات',
+                  'موقع حوارات وإلزامات',
                   style: AppTheme.headingStyle(
                     palette,
                     fontSize: 22,

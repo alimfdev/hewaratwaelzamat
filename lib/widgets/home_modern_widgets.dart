@@ -135,34 +135,6 @@ class _BookmarkCircleButton extends StatelessWidget {
   }
 }
 
-/// Sleek video play indicator badge.
-class _VideoPlayPill extends StatelessWidget {
-  const _VideoPlayPill({this.compact = false});
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: compact ? 28 : 34,
-      height: compact ? 28 : 34,
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.52),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.9),
-          width: 1.4,
-        ),
-      ),
-      child: Icon(
-        Icons.play_arrow_rounded,
-        color: Colors.white,
-        size: compact ? 18 : 22,
-      ),
-    );
-  }
-}
-
 /// Soft card decoration that feels native in both light and dark modes.
 BoxDecoration modernCardDecoration(
   AppPalette palette, {
@@ -560,16 +532,7 @@ class _HeroSlideCard extends StatelessWidget {
               Positioned(
                 top: 10,
                 left: 10,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (post.isVideo) ...[
-                      const _VideoPlayPill(),
-                      const SizedBox(width: 8),
-                    ],
-                    _BookmarkCircleButton(post: post, onDarkSurface: true),
-                  ],
-                ),
+                child: _BookmarkCircleButton(post: post, onDarkSurface: true),
               ),
               Positioned(
                 left: 16,
@@ -790,12 +753,6 @@ class ModernStoryCard extends StatelessWidget {
                       url: post.featuredImageUrl,
                       cacheWidth: 720,
                     ),
-                    if (post.isVideo)
-                      const Positioned(
-                        top: 10,
-                        right: 10,
-                        child: _VideoPlayPill(),
-                      ),
                     Positioned(
                       top: 8,
                       left: 8,
@@ -1001,8 +958,6 @@ class EditorialListCard extends StatelessWidget {
                           url: post.featuredImageUrl,
                           cacheWidth: 320,
                         ),
-                        if (post.isVideo)
-                          const Center(child: _VideoPlayPill(compact: true)),
                       ],
                     ),
                   ),

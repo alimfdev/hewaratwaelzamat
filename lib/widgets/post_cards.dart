@@ -52,25 +52,6 @@ class PostThumbnail extends StatelessWidget {
             )
           else
             const _ImagePlaceholder(),
-          if (post.isVideo)
-            Positioned(
-              top: 10,
-              left: 10,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.48),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
-                ),
-                child: const Icon(
-                  Icons.play_arrow,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-            ),
           Positioned(
             top: 6,
             right: 6,
