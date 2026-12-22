@@ -6,6 +6,7 @@ import '../models/blog_models.dart';
 import '../theme/app_theme.dart';
 import '../utils/favorites_store.dart';
 import '../utils/html_content_parser.dart';
+import 'site_chrome.dart';
 
 /// Shared smooth network image with gentle fade-in and placeholder fallback.
 class SmoothPostImage extends StatelessWidget {
@@ -66,16 +67,22 @@ class _SoftImagePlaceholder extends StatelessWidget {
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            palette.placeholderBg,
-            palette.isDark ? const Color(0xFF241E19) : const Color(0xFFDAD5CB),
+            palette.headerGradStart,
+            palette.maroonHeader,
+            palette.headerGradEnd,
           ],
         ),
       ),
       child: Center(
-        child: Icon(
-          Icons.auto_stories_outlined,
-          color: palette.textMeta.withValues(alpha: 0.55),
-          size: 30,
+        child: Image.network(
+          kSiteLogoUrl,
+          height: 48,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => Icon(
+            Icons.auto_stories_rounded,
+            color: palette.goldAccent,
+            size: 38,
+          ),
         ),
       ),
     );
