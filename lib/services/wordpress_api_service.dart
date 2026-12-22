@@ -467,10 +467,10 @@ class SampleBlogData implements BlogRepository {
   static final List<BlogPost> posts = [
     BlogPost(
       id: 1,
-      title:
-          'اسحاق بن عمار فطحي المذهب فاسد العقيدة يروي مئات من اسانيد الشيعة',
+      title: 'عِنْدَ الشِّيعَةِ: لَا يُرَدُّ الحَدِيثُ حَتَّى وَإِنْ كَانَ رَاوِيهِ فَطَحِيًّا كَافِرًا!',
       excerpt: 'اسحاق بن عمار فطحي المذهب فاسد العقيدة يروي مئات من اسانيد الشيعة يقول شيخهم محمد رضا السيستاني في كتاب قبسات...',
       contentHtml: '',
+      featuredImageUrl: null,
       contentBlocks: const [
         ContentBlock(
           type: ContentBlockType.heading,

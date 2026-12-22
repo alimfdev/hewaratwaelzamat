@@ -16,16 +16,18 @@ class SmoothPostImage extends StatelessWidget {
     this.cacheWidth,
     this.fit = BoxFit.cover,
     this.placeholder,
+    this.alignTop = false,
   });
 
   final String? url;
   final int? cacheWidth;
   final BoxFit fit;
   final Widget? placeholder;
+  final bool alignTop;
 
   @override
   Widget build(BuildContext context) {
-    final fallback = placeholder ?? const _SoftImagePlaceholder();
+    final fallback = placeholder ?? _SoftImagePlaceholder(alignTop: alignTop);
     final trimmed = url?.trim() ?? '';
     if (trimmed.isEmpty) return fallback;
 
@@ -56,7 +58,9 @@ class SmoothPostImage extends StatelessWidget {
 }
 
 class _SoftImagePlaceholder extends StatelessWidget {
-  const _SoftImagePlaceholder();
+  const _SoftImagePlaceholder({this.alignTop = false});
+
+  final bool alignTop;
 
   @override
   Widget build(BuildContext context) {
@@ -73,15 +77,19 @@ class _SoftImagePlaceholder extends StatelessWidget {
           ],
         ),
       ),
-      child: Center(
-        child: Image.network(
-          kSiteLogoUrl,
-          height: 48,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => Icon(
-            Icons.auto_stories_rounded,
-            color: palette.goldAccent,
-            size: 38,
+      child: Align(
+        alignment: alignTop ? const Alignment(0, -0.35) : Alignment.center,
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Image.network(
+            kSiteLogoUrl,
+            height: 54,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => Icon(
+              Icons.auto_stories_rounded,
+              color: palette.goldAccent,
+              size: 42,
+            ),
           ),
         ),
       ),
@@ -482,19 +490,7 @@ class _HeroSlideCard extends StatelessWidget {
               SmoothPostImage(
                 url: post.featuredImageUrl,
                 cacheWidth: 1080,
-                placeholder: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [
-                        palette.headerGradStart,
-                        palette.maroonHeader,
-                        palette.headerGradEnd,
-                      ],
-                    ),
-                  ),
-                ),
+                alignTop: true,
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -1017,19 +1013,7 @@ class ModernOverlayCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              SmoothPostImage(
-                url: post.featuredImageUrl,
-                cacheWidth: 640,
-                placeholder: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [palette.overlayPhTop, palette.overlayPhBottom],
-                    ),
-                  ),
-                ),
-              ),
+              SmoothPostImage(url: post.featuredImageUrl, cacheWidth: 640),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
