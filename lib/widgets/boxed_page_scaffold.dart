@@ -169,20 +169,11 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
               color: palette.goldAccent.withValues(alpha: 0.45),
             ),
           ),
-          leading: canPop
-              ? IconButton(
-                  tooltip: 'رجوع',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                  ),
-                )
-              : IconButton(
-                  tooltip: 'القائمة',
-                  onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-                  icon: const Icon(Icons.menu, color: Colors.white),
-                ),
+          leading: IconButton(
+            tooltip: 'القائمة',
+            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+            icon: const Icon(Icons.menu, color: Colors.white),
+          ),
           titleSpacing: 4,
           title: Text(
             widget.title ?? 'حوارات وإلزامات',
@@ -214,13 +205,13 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
                 icon: const Icon(Icons.search_rounded, color: Colors.white),
               ),
             const AppearanceToggleButton(),
-            if (canPop)
-              IconButton(
-                tooltip: 'القائمة',
-                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-                icon: const Icon(Icons.menu, color: Colors.white),
-              ),
-            const SizedBox(width: 2),
+            // if (canPop)
+            //   IconButton(
+            //     tooltip: 'رجوع',
+            //     onPressed: () => Navigator.of(context).maybePop(),
+            //     icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+            //   ),
+            // const SizedBox(width: 2),
           ],
         ),
         SliverToBoxAdapter(
