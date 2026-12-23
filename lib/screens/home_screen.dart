@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../models/blog_models.dart';
 import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_bottom_navigation_bar.dart';
 import '../widgets/boxed_page_scaffold.dart';
 import '../widgets/home_modern_widgets.dart';
 import '../widgets/site_chrome.dart';

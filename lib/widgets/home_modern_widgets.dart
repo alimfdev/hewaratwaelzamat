@@ -487,11 +487,7 @@ class _HeroSlideCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              SmoothPostImage(
-                url: post.featuredImageUrl,
-                cacheWidth: 1080,
-                alignTop: true,
-              ),
+              const _SoftImagePlaceholder(alignTop: true),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

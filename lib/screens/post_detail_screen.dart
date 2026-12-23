@@ -1095,7 +1095,7 @@ class _ShareBar extends StatelessWidget {
                   ),
                 ),
                 _ShareActionChip(
-                  label: isFav ? ' في المفضلة' : 'حفظ في المفضلة',
+                  label: isFav ? ' محفوظ في المفضلة' : 'حفظ في المفضلة',
                   icon: isFav
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_outline_rounded,

@@ -4,6 +4,7 @@ import '../models/blog_models.dart';
 import '../theme/app_theme.dart';
 import '../utils/favorites_store.dart';
 import '../utils/html_content_parser.dart';
+import 'home_modern_widgets.dart';
 
 /// Shared post thumbnail with placeholder fallback, video play badge, and #755743 category tag.
 class PostThumbnail extends StatelessWidget {
@@ -192,28 +193,7 @@ class _HeroSliderState extends State<HeroSlider> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          if (post.featuredImageUrl != null &&
-                              post.featuredImageUrl!.isNotEmpty)
-                            Image.network(
-                              post.featuredImageUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                color: AppPalette.of(context).imagePhFlat,
-                              ),
-                            )
-                          else
-                            Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    AppPalette.of(context).imagePhTop,
-                                    AppPalette.of(context).imagePhBottom,
-                                  ],
-                                ),
-                              ),
-                            ),
+                          SmoothPostImage(url: null, alignTop: true),
                           Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(

@@ -8,7 +8,6 @@ import '../screens/post_detail_screen.dart';
 import '../screens/search_screen.dart';
 import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
-import 'app_bottom_navigation_bar.dart';
 import 'site_chrome.dart';
 
 /// Shared modern app shell matching HomeScreen with a floating SliverAppBar,
