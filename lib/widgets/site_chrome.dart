@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -15,6 +16,13 @@ const String kTiktokUrl = 'https://www.tiktok.com/@abo_abd_errahman';
 const String kFacebookUrl =
     'https://facebook.com/p/%D9%82%D9%86%D8%A7%D8%A9-%D8%AD%D9%88%D8%A7%D8%B1%D8%A7%D8%AA-%D9%88%D8%A7%D9%84%D8%B2%D8%A7%D9%85%D8%A7%D8%AA-%D9%85%D9%86%D8%A8%D8%B1-%D9%88%D8%B2%D9%8A%D8%AF%D8%A7%D9%86-%D8%A7%D9%84%D8%B1%D8%B3%D9%85%D9%8A%D8%A9-61568099744227';
 const String kWebsiteUrl = 'https://7ewaratwelzamat.com/';
+
+const String kTelegramUsername = '@zedanu';
+const String kTelegramUrl = 'https://t.me/zedanu';
+const String kContactPhoneDisplay = '+20 10 02873648';
+const String kContactPhoneNumber = '201002873648';
+const String kWhatsappUrl = 'https://wa.me/201002873648';
+const String kViberUrl = 'viber://chat?number=%2B201002873648';
 Future<void> launchExternalUrl(BuildContext context, String url) async {
   final uri = Uri.tryParse(url);
   if (uri == null) return;
@@ -353,35 +361,6 @@ class AppearanceToggleButton extends StatelessWidget {
   }
 }
 
-class _NavSocialIcon extends StatelessWidget {
-  const _NavSocialIcon({
-    required this.tooltip,
-    required this.icon,
-    required this.color,
-    required this.url,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final Color color;
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: () => launchExternalUrl(context, url),
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: Icon(icon, color: color, size: 20),
-        ),
-      ),
-    );
-  }
-}
-
 class _NavMenuItem extends StatelessWidget {
   const _NavMenuItem({
     required this.label,
@@ -601,6 +580,45 @@ class SiteDrawer extends StatelessWidget {
                       onContactTap();
                     },
                   ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Divider(height: 1),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+                    child: Text(
+                      'التواصل المباشر',
+                      style: AppTheme.metaStyle(
+                        AppPalette.of(context),
+                        fontSize: 11,
+                        color: AppPalette.of(context).textMeta,
+                      ),
+                    ),
+                  ),
+                  _DrawerNavTile(
+                    icon: FontAwesomeIcons.telegram,
+                    label: 'تلغرام ($kTelegramUsername)',
+                    onTap: () {
+                      Navigator.pop(context);
+                      launchExternalUrl(context, kTelegramUrl);
+                    },
+                  ),
+                  _DrawerNavTile(
+                    icon: FontAwesomeIcons.whatsapp,
+                    label: 'واتساب ($kContactPhoneDisplay)',
+                    onTap: () {
+                      Navigator.pop(context);
+                      launchExternalUrl(context, kWhatsappUrl);
+                    },
+                  ),
+                  // _DrawerNavTile(
+                  //   icon: FontAwesomeIcons.viber,
+                  //   label: 'فايبـر ($kContactPhoneDisplay)',
+                  //   onTap: () {
+                  //     Navigator.pop(context);
+                  //     launchExternalUrl(context, kViberUrl);
+                  //   },
+                  // ),
                   if (AppearanceScope.maybeOf(context) != null) ...[
                     const Padding(
                       padding: EdgeInsets.symmetric(
@@ -694,15 +712,27 @@ class _DrawerNavTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final Object icon;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final Widget iconWidget = icon is FaIconData
+        ? FaIcon(
+            icon as FaIconData,
+            color: AppPalette.of(context).accent,
+            size: 20,
+          )
+        : Icon(
+            icon as IconData,
+            color: AppPalette.of(context).accent,
+            size: 22,
+          );
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-      leading: Icon(icon, color: AppPalette.of(context).accent, size: 22),
+      leading: iconWidget,
       title: Text(
         label,
         style: AppTheme.bodyStyle(AppPalette.of(context), fontSize: 15),
@@ -929,23 +959,41 @@ class SiteFooter extends StatelessWidget {
                 children: [
                   _SocialChipButton(
                     label: 'يوتيوب',
-                    icon: Icons.play_arrow_rounded,
+                    icon: FontAwesomeIcons.youtube,
                     color: palette.youtubeRed,
                     onTap: () => launchExternalUrl(context, kYoutubeUrl),
                   ),
                   _SocialChipButton(
                     label: 'تيك توك',
-                    icon: Icons.tiktok,
+                    icon: FontAwesomeIcons.tiktok,
                     color: const Color(0xFF111111),
                     borderColor: Colors.white.withValues(alpha: 0.16),
                     onTap: () => launchExternalUrl(context, kTiktokUrl),
                   ),
                   _SocialChipButton(
                     label: 'فيسبوك',
-                    icon: Icons.facebook,
+                    icon: FontAwesomeIcons.facebook,
                     color: palette.facebookBlue,
                     onTap: () => launchExternalUrl(context, kFacebookUrl),
                   ),
+                  _SocialChipButton(
+                    label: 'تلغرام',
+                    icon: FontAwesomeIcons.telegram,
+                    color: const Color(0xFF0088CC),
+                    onTap: () => launchExternalUrl(context, kTelegramUrl),
+                  ),
+                  _SocialChipButton(
+                    label: 'واتساب',
+                    icon: FontAwesomeIcons.whatsapp,
+                    color: const Color(0xFF25D366),
+                    onTap: () => launchExternalUrl(context, kWhatsappUrl),
+                  ),
+                  // _SocialChipButton(
+                  //   label: 'فايبـر',
+                  //   icon: FontAwesomeIcons.viber,
+                  //   color: const Color(0xFF7360F2),
+                  //   onTap: () => launchExternalUrl(context, kViberUrl),
+                  // ),
                 ],
               ),
               const SizedBox(height: 14),
@@ -976,13 +1024,17 @@ class _SocialChipButton extends StatelessWidget {
   });
 
   final String label;
-  final IconData icon;
+  final Object icon;
   final Color color;
   final Color? borderColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final Widget iconWidget = icon is FaIconData
+        ? FaIcon(icon as FaIconData, color: Colors.white, size: 16)
+        : Icon(icon as IconData, color: Colors.white, size: 18);
+
     return Material(
       color: color,
       shape: RoundedRectangleBorder(
@@ -999,7 +1051,7 @@ class _SocialChipButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: Colors.white, size: 18),
+              iconWidget,
               const SizedBox(width: 6),
               Text(
                 label,

@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/blog_models.dart';
@@ -193,6 +195,54 @@ class AboutScreen extends StatelessWidget {
               );
             },
           ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: modernCardDecoration(palette, radius: 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const HomeSectionHeader(
+                  title: 'التواصل المباشر',
+                  subtitle: 'يسعدنا تواصلكم العلمي والاستفسارات عبر وسائل التواصل الرسمية',
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () => launchExternalUrl(context, kTelegramUrl),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0088CC),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const FaIcon(FontAwesomeIcons.telegram, size: 16),
+                      label: const Text('تلغرام: $kTelegramUsername'),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => launchExternalUrl(context, kWhatsappUrl),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF25D366),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 16),
+                      label: const Text('واتساب: $kContactPhoneDisplay'),
+                    ),
+                    // ElevatedButton.icon(
+                    //   onPressed: () => launchExternalUrl(context, kViberUrl),
+                    //   style: ElevatedButton.styleFrom(
+                    //     backgroundColor: const Color(0xFF7360F2),
+                    //     foregroundColor: Colors.white,
+                    //   ),
+                    //   icon: const FaIcon(FontAwesomeIcons.viber, size: 16),
+                    //   label: const Text('فايبـر: $kContactPhoneDisplay'),
+                    // ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -240,6 +290,16 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
+  void _copyToClipboard(String text, String label) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('تم نسخ $label ($text) إلى الحافظة'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -252,8 +312,43 @@ class _ContactScreenState extends State<ContactScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const HomeSectionHeader(
-            title: 'تواصل معنا',
-            subtitle: 'للاستفسارات والاقتراحات والمراسلات العلمية',
+            title: 'قنوات التواصل المباشرة',
+            subtitle: 'تواصل معنا مباشرة عبر منصات التواصل الفوري',
+          ),
+          const SizedBox(height: 14),
+          _DirectContactCard(
+            title: 'تلغرام (Telegram)',
+            value: kTelegramUsername,
+            icon: FontAwesomeIcons.telegram,
+            brandColor: const Color(0xFF0088CC),
+            actionLabel: 'مراسلة',
+            onOpen: () => launchExternalUrl(context, kTelegramUrl),
+            onCopy: () => _copyToClipboard(kTelegramUsername, 'معرف تلغرام'),
+          ),
+          const SizedBox(height: 12),
+          _DirectContactCard(
+            title: 'واتساب (WhatsApp)',
+            value: kContactPhoneDisplay,
+            icon: FontAwesomeIcons.whatsapp,
+            brandColor: const Color(0xFF25D366),
+            actionLabel: 'مراسلة',
+            onOpen: () => launchExternalUrl(context, kWhatsappUrl),
+            onCopy: () => _copyToClipboard(kContactPhoneDisplay, 'رقم واتساب'),
+          ),
+          const SizedBox(height: 12),
+          // _DirectContactCard(
+          //   title: 'فايبـر (Viber)',
+          //   value: kContactPhoneDisplay,
+          //   icon: FontAwesomeIcons.viber,
+          //   brandColor: const Color(0xFF7360F2),
+          //   actionLabel: 'مراسلة',
+          //   onOpen: () => launchExternalUrl(context, kViberUrl),
+          //   onCopy: () => _copyToClipboard(kContactPhoneDisplay, 'رقم فايبـر'),
+          // ),
+          const SizedBox(height: 3),
+          const HomeSectionHeader(
+            title: 'إرسال رسالة بريدية',
+            subtitle: 'يمكنك أيضاً تعبئة النموذج أدناه للمراسلات ',
           ),
           const SizedBox(height: 14),
           Container(
@@ -322,6 +417,170 @@ class _ContactScreenState extends State<ContactScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DirectContactCard extends StatelessWidget {
+  const _DirectContactCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.brandColor,
+    required this.onOpen,
+    required this.onCopy,
+    required this.actionLabel,
+  });
+
+  final String title;
+  final String value;
+  final FaIconData icon;
+  final Color brandColor;
+  final VoidCallback onOpen;
+  final VoidCallback onCopy;
+  final String actionLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.surfaceIvory,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: palette.isDark
+              ? Colors.white.withValues(alpha: 0.12)
+              : brandColor.withValues(alpha: 0.25),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: brandColor.withValues(alpha: palette.isDark ? 0.08 : 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isNarrow = constraints.maxWidth < 420;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: brandColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Center(
+                      child: FaIcon(icon, color: brandColor, size: 24),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTheme.headingStyle(
+                            palette,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          value,
+                          textDirection: TextDirection.ltr,
+                          style: AppTheme.bodyStyle(
+                            palette,
+                            fontSize: 13.5,
+                            color: brandColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isNarrow) ...[
+                    IconButton(
+                      onPressed: onCopy,
+                      icon: const Icon(Icons.copy_rounded, size: 19),
+                      tooltip: 'نسخ',
+                      color: palette.textMeta,
+                    ),
+                    const SizedBox(width: 4),
+                    ElevatedButton.icon(
+                      onPressed: onOpen,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: brandColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                      label: Text(
+                        actionLabel,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (isNarrow) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: onCopy,
+                      icon: const Icon(Icons.copy_rounded, size: 16),
+                      label: const Text('نسخ'),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: onOpen,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: brandColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                        label: Text(
+                          actionLabel,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
