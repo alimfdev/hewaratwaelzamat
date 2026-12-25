@@ -7,6 +7,14 @@ import '../models/blog_models.dart';
 import '../utils/arabic_search_utils.dart';
 import '../utils/html_content_parser.dart';
 
+String normalizeAuthorName(String name) {
+  final normalized = name.trim();
+  if (normalized == 'حوارت وإالزامات' || normalized.toUpperCase() == 'HEWART') {
+    return 'حوارات وإلزامات';
+  }
+  return normalized;
+}
+
 /// Repository contract for fetching categories, posts, and comments.
 abstract class BlogRepository {
   Future<List<BlogCategory>> fetchCategories();
@@ -306,13 +314,15 @@ class WordPressApiService implements BlogRepository {
     final rawExcerpt = (excerptObj?['rendered'] as String?) ?? '';
     final rawContent = (contentObj?['rendered'] as String?) ?? '';
 
-    String authorName = 'حوارت وإالزامات';
+    String authorName = 'حوارات وإلزامات';
     final authors = embedded?['author'] as List<dynamic>?;
     if (authors != null && authors.isNotEmpty) {
       final firstAuthor = authors.first as Map<String, dynamic>;
       final name = firstAuthor['name'] as String?;
       if (name != null && name.trim().isNotEmpty) {
-        authorName = HtmlContentParser.decodeEntities(name);
+        authorName = normalizeAuthorName(
+          HtmlContentParser.decodeEntities(name),
+        );
       }
     }
 
@@ -489,7 +499,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2026, 11, 19),
       modified: DateTime(2026, 11, 21),
-      authorName: 'حوارت وإالزامات',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [104],
       categories: [categories[3]],
@@ -514,7 +524,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2026, 11, 18),
       modified: DateTime(2026, 11, 18),
-      authorName: 'حوارت وإالزامات',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [104, 105],
       categories: [categories[3], categories[4]],
@@ -532,7 +542,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2026, 11, 26),
       modified: DateTime(2026, 11, 26),
-      authorName: 'حوارت وإالزامات',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [105],
       categories: [categories[4]],
@@ -550,7 +560,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2026, 11, 15),
       modified: DateTime(2026, 11, 15),
-      authorName: 'حوارت وإالزامات',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [105],
       categories: [categories[4]],
@@ -568,7 +578,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2026, 11, 10),
       modified: DateTime(2026, 11, 10),
-      authorName: 'حوارت وإالزامات',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [105],
       categories: [categories[4]],
@@ -587,7 +597,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2024, 6, 9),
       modified: DateTime(2024, 6, 9),
-      authorName: 'حوارت وإالزامات',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [109],
       categories: [categories[8]],
@@ -607,7 +617,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2024, 6, 9),
       modified: DateTime(2024, 6, 9),
-      authorName: 'حوارت وإالزامات',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [106, 109],
       categories: [categories[5]],
@@ -626,7 +636,7 @@ class SampleBlogData implements BlogRepository {
       ],
       date: DateTime(2024, 8, 20),
       modified: DateTime(2024, 8, 20),
-      authorName: 'HEWART',
+      authorName: 'حوارات وإلزامات',
       link: 'https://7ewaratwelzamat.com/',
       categoryIds: const [104, 106, 107],
       categories: [categories[3]],

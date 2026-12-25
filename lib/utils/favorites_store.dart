@@ -92,7 +92,11 @@ class FavoritesStore {
       modified:
           DateTime.tryParse((json['modified'] as String?) ?? '') ??
           DateTime.now(),
-      authorName: (json['authorName'] as String?) ?? 'حوارت وإالزامات',
+      authorName: switch ((json['authorName'] as String?)?.trim()) {
+        'حوارت وإالزامات' || 'HEWART' => 'حوارات وإلزامات',
+        final name? => name,
+        null => 'حوارات وإلزامات',
+      },
       link: (json['link'] as String?) ?? 'https://7ewaratwelzamat.com/',
       featuredImageUrl: json['featuredImageUrl'] as String?,
       featuredCaption: json['featuredCaption'] as String?,

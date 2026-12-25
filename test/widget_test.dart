@@ -15,13 +15,13 @@ void main() {
 
     // Scroll to the bottom so the lazy CustomScrollView builds the footer.
     await tester.scrollUntilVisible(
-      find.textContaining('موقع حوارات وإلزامات'),
+      find.textContaining('تطبيق حوارات وإلزامات'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('موقع حوارات وإلزامات'), findsWidgets);
+    expect(find.textContaining('تطبيق حوارات وإلزامات'), findsWidgets);
   });
 
   testWidgets('Modern HomeScreen renders cleanly on compact phone viewport', (
