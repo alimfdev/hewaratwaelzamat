@@ -351,48 +351,50 @@ class _HomeScreenState extends State<HomeScreen> {
           onAboutTap: _openAbout,
           onContactTap: _openContact,
         ),
-        body: RefreshIndicator(
-          color: palette.accent,
-          backgroundColor: palette.cardWhite,
-          onRefresh: _loadHomeData,
-          child: CustomScrollView(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            slivers: [
-              _buildFloatingAppBar(context, palette, isWide),
-              if (_sectionsLoading && !_loading)
-                SliverToBoxAdapter(
-                  child: LinearProgressIndicator(
-                    minHeight: 2,
-                    backgroundColor: Colors.transparent,
-                    color: palette.goldAccent,
+        body: DrawerStateScope(
+          isDrawerOpen: _isDrawerOpen,
+          child: RefreshIndicator(
+            color: palette.accent,
+            backgroundColor: palette.cardWhite,
+            onRefresh: _loadHomeData,
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                _buildFloatingAppBar(context, palette, isWide),
+                if (_sectionsLoading && !_loading)
+                  const SliverToBoxAdapter(
+                    child: LinearProgressIndicator(
+                      minHeight: 2,
+                      backgroundColor: Colors.transparent,
+                    ),
                   ),
-                ),
-              SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1180),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontalPad,
-                        14,
-                        horizontalPad,
-                        24,
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 280),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeIn,
-                        child: _buildBodyState(context, palette, isWide),
+                SliverToBoxAdapter(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1180),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPad,
+                          14,
+                          horizontalPad,
+                          24,
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 280),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeIn,
+                          child: _buildBodyState(context, palette, isWide),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SliverToBoxAdapter(child: SiteFooter()),
-            ],
+                const SliverToBoxAdapter(child: SiteFooter()),
+              ],
+            ),
           ),
         ),
         floatingActionButton: _showBackToTop

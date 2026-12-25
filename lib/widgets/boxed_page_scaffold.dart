@@ -48,6 +48,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
   bool _showBackToTop = false;
+  bool _isDrawerOpen = false;
 
   @override
   void initState() {
@@ -239,7 +240,12 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: palette.surfaceIvory,
-      onDrawerChanged: widget.onDrawerChanged,
+      onDrawerChanged: (isOpened) {
+        if (_isDrawerOpen != isOpened) {
+          setState(() => _isDrawerOpen = isOpened);
+        }
+        widget.onDrawerChanged?.call(isOpened);
+      },
       drawer: SiteDrawer(
         categories: widget.categories,
         onHomeTap: _navigateHome,
@@ -249,14 +255,17 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
         onAboutTap: _openAbout,
         onContactTap: _openContact,
       ),
-      body: widget.onRefresh != null
-          ? RefreshIndicator(
-              color: palette.accent,
-              backgroundColor: palette.cardWhite,
-              onRefresh: widget.onRefresh!,
-              child: scrollView,
-            )
-          : scrollView,
+      body: DrawerStateScope(
+        isDrawerOpen: _isDrawerOpen,
+        child: widget.onRefresh != null
+            ? RefreshIndicator(
+                color: palette.accent,
+                backgroundColor: palette.cardWhite,
+                onRefresh: widget.onRefresh!,
+                child: scrollView,
+              )
+            : scrollView,
+      ),
       floatingActionButton: _showBackToTop
           ? FloatingActionButton.small(
               heroTag: null,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../theme/app_theme.dart';
+import 'site_chrome.dart';
 
 /// Inline YouTube video player playing videos directly inside the app.
 class AppYoutubePlayer extends StatefulWidget {
@@ -62,62 +63,63 @@ class _AppYoutubePlayerState extends State<AppYoutubePlayer> {
       return const SizedBox.shrink();
     }
 
-    return YoutubePlayerScaffold(
-      controller: _controller!,
-      aspectRatio: 16 / 9,
-      builder: (context, player) {
-        return Container(
-          margin: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.circular(6),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
+    final isDrawerOpen = DrawerStateScope.isOpened(context);
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    final isHidden = isDrawerOpen || !isCurrentRoute;
+
+    final playerWidget = Container(
+      margin: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          YoutubePlayer(controller: _controller!, aspectRatio: 16 / 9),
+          if (widget.title != null && widget.title!.isNotEmpty)
+            Container(
+              color: AppPalette.of(context).footerSocialBg,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.play_circle_fill,
+                    color: Color(0xFFCC181E),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.title!,
+                      style: AppTheme.headingStyle(
+                        AppPalette.of(context),
+                        fontSize: 13.5,
+                        color: Colors.white,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              player,
-              if (widget.title != null && widget.title!.isNotEmpty)
-                Container(
-                  color: AppPalette.of(context).footerSocialBg,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.play_circle_fill,
-                        color: Color(0xFFCC181E),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.title!,
-                          style: AppTheme.headingStyle(
-                            AppPalette.of(context),
-                            fontSize: 13.5,
-                            color: Colors.white,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
+            ),
+        ],
+      ),
+    );
+
+    return Visibility(
+      visible: !isHidden,
+      maintainState: true,
+      child: playerWidget,
     );
   }
 }

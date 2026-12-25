@@ -203,42 +203,23 @@ class AboutScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const HomeSectionHeader(
-                  title: 'التواصل المباشر',
-                  subtitle: 'يسعدنا تواصلكم العلمي والاستفسارات عبر وسائل التواصل الرسمية',
+                  title: 'التواصل والاستفسارات',
+                  subtitle: 'يسعدنا استقبال استفساراتكم وملاحظاتكم العلمية.',
                 ),
                 const SizedBox(height: 14),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: () => launchExternalUrl(context, kTelegramUrl),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0088CC),
-                        foregroundColor: Colors.white,
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ContactScreen(
+                          repository: repository,
+                          categories: categories,
+                        ),
                       ),
-                      icon: const FaIcon(FontAwesomeIcons.telegram, size: 16),
-                      label: const Text('تلغرام: $kTelegramUsername'),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () => launchExternalUrl(context, kWhatsappUrl),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF25D366),
-                        foregroundColor: Colors.white,
-                      ),
-                      icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 16),
-                      label: const Text('واتساب: $kContactPhoneDisplay'),
-                    ),
-                    // ElevatedButton.icon(
-                    //   onPressed: () => launchExternalUrl(context, kViberUrl),
-                    //   style: ElevatedButton.styleFrom(
-                    //     backgroundColor: const Color(0xFF7360F2),
-                    //     foregroundColor: Colors.white,
-                    //   ),
-                    //   icon: const FaIcon(FontAwesomeIcons.viber, size: 16),
-                    //   label: const Text('فايبـر: $kContactPhoneDisplay'),
-                    // ),
-                  ],
+                    );
+                  },
+                  icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                  label: const Text('انتقل إلى صفحة اتصل بنا'),
                 ),
               ],
             ),
@@ -335,20 +316,10 @@ class _ContactScreenState extends State<ContactScreen> {
             onOpen: () => launchExternalUrl(context, kWhatsappUrl),
             onCopy: () => _copyToClipboard(kContactPhoneDisplay, 'رقم واتساب'),
           ),
-          const SizedBox(height: 12),
-          // _DirectContactCard(
-          //   title: 'فايبـر (Viber)',
-          //   value: kContactPhoneDisplay,
-          //   icon: FontAwesomeIcons.viber,
-          //   brandColor: const Color(0xFF7360F2),
-          //   actionLabel: 'مراسلة',
-          //   onOpen: () => launchExternalUrl(context, kViberUrl),
-          //   onCopy: () => _copyToClipboard(kContactPhoneDisplay, 'رقم فايبـر'),
-          // ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 24),
           const HomeSectionHeader(
             title: 'إرسال رسالة بريدية',
-            subtitle: 'يمكنك أيضاً تعبئة النموذج أدناه للمراسلات ',
+            subtitle: 'يمكنك أيضاً تعبئة النموذج أدناه للمراسلات العلمية',
           ),
           const SizedBox(height: 14),
           Container(

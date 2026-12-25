@@ -580,45 +580,6 @@ class SiteDrawer extends StatelessWidget {
                       onContactTap();
                     },
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Divider(height: 1),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
-                    child: Text(
-                      'التواصل المباشر',
-                      style: AppTheme.metaStyle(
-                        AppPalette.of(context),
-                        fontSize: 11,
-                        color: AppPalette.of(context).textMeta,
-                      ),
-                    ),
-                  ),
-                  _DrawerNavTile(
-                    icon: FontAwesomeIcons.telegram,
-                    label: 'تلغرام ($kTelegramUsername)',
-                    onTap: () {
-                      Navigator.pop(context);
-                      launchExternalUrl(context, kTelegramUrl);
-                    },
-                  ),
-                  _DrawerNavTile(
-                    icon: FontAwesomeIcons.whatsapp,
-                    label: 'واتساب ($kContactPhoneDisplay)',
-                    onTap: () {
-                      Navigator.pop(context);
-                      launchExternalUrl(context, kWhatsappUrl);
-                    },
-                  ),
-                  // _DrawerNavTile(
-                  //   icon: FontAwesomeIcons.viber,
-                  //   label: 'فايبـر ($kContactPhoneDisplay)',
-                  //   onTap: () {
-                  //     Navigator.pop(context);
-                  //     launchExternalUrl(context, kViberUrl);
-                  //   },
-                  // ),
                   if (AppearanceScope.maybeOf(context) != null) ...[
                     const Padding(
                       padding: EdgeInsets.symmetric(
@@ -988,17 +949,11 @@ class SiteFooter extends StatelessWidget {
                     color: const Color(0xFF25D366),
                     onTap: () => launchExternalUrl(context, kWhatsappUrl),
                   ),
-                  // _SocialChipButton(
-                  //   label: 'فايبـر',
-                  //   icon: FontAwesomeIcons.viber,
-                  //   color: const Color(0xFF7360F2),
-                  //   onTap: () => launchExternalUrl(context, kViberUrl),
-                  // ),
                 ],
               ),
               const SizedBox(height: 14),
               Text(
-                '© ${DateTime.now().year} - موقع حوارات وإلزامات',
+                '© ${DateTime.now().year} - تطبيق حوارات وإلزامات',
                 textAlign: TextAlign.center,
                 style: AppTheme.metaStyle(
                   palette,
@@ -1068,5 +1023,29 @@ class _SocialChipButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// InheritedWidget that broadcasts whether the side navigation drawer is open,
+/// allowing child widgets (like video players) to hide native platform views.
+class DrawerStateScope extends InheritedWidget {
+  const DrawerStateScope({
+    super.key,
+    required this.isDrawerOpen,
+    required super.child,
+  });
+
+  final bool isDrawerOpen;
+
+  static bool isOpened(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<DrawerStateScope>()
+            ?.isDrawerOpen ??
+        false;
+  }
+
+  @override
+  bool updateShouldNotify(DrawerStateScope oldWidget) {
+    return oldWidget.isDrawerOpen != isDrawerOpen;
   }
 }
