@@ -43,6 +43,17 @@ class HtmlContentParser {
     return '$weekday, ${formatArabicDate(date)}';
   }
 
+  /// Formats article count according to Arabic grammatical rules (مقال, مقالان, مقالات, مقالاً).
+  static String formatArticleCount(int count) {
+    if (count == 1) return 'مقال واحد';
+    if (count == 2) return 'مقالان';
+    if (count >= 3 && count <= 10) {
+      return '$count مقالات';
+    } else {
+      return '$count مقالاً';
+    }
+  }
+
   /// Decodes common named and numeric HTML entities.
   static String decodeEntities(String input) {
     if (input.isEmpty) return '';

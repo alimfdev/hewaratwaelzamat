@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/blog_models.dart';
 import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/html_content_parser.dart';
 import '../widgets/boxed_page_scaffold.dart';
 import '../widgets/home_modern_widgets.dart';
 
@@ -68,7 +69,7 @@ class _CategoryArchiveScreenState extends State<CategoryArchiveScreen> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final subtitle = widget.category.count > 0
-        ? '${widget.category.count} مقالاً${_totalPages > 1 ? '  •  صفحة $_currentPage من $_totalPages' : ''}'
+        ? '${HtmlContentParser.formatArticleCount(widget.category.count)}${_totalPages > 1 ? '  •  صفحة $_currentPage من $_totalPages' : ''}'
         : null;
 
     return BoxedPageScaffold(
