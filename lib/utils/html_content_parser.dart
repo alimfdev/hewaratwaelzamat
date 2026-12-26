@@ -310,6 +310,12 @@ class HtmlContentParser {
       }
     }
 
+    // Remove trailing blocks that are standalone raw URLs or source boilerplate links
+    while (blocks.isNotEmpty &&
+        _isStandaloneUrlOrBoilerplate(blocks.last.text)) {
+      blocks.removeLast();
+    }
+
     // 4. Filter out trailing boilerplate sections (قناة اليوتيوب, مواضيع شبيهة, مواضيع مشابهة, related links)
     // BEFORE compacting so both plain text and rich spans are cleanly removed.
     final filteredBlocks = _stripTrailingBoilerplate(blocks);
@@ -367,6 +373,38 @@ class HtmlContentParser {
 
   static bool _isChannelUrl(String? url) =>
       url != null && url.toLowerCase().contains('youtube.com/@menbar_zedan');
+
+  static bool _isStandaloneUrlOrBoilerplate(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return true;
+
+    final lower = trimmed.toLowerCase();
+
+    // Pure URL lines
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return true;
+    }
+
+    // Source or reference lines with URLs
+    if ((lower.startsWith('المصدر') ||
+            lower.startsWith('شاهد') ||
+            lower.startsWith('رابط') ||
+            lower.startsWith('source') ||
+            lower.startsWith('link')) &&
+        (lower.contains('http://') || lower.contains('https://'))) {
+      return true;
+    }
+
+    // WordPress preview / internal permalink references at the end
+    if (lower.contains('7ewaratwelzamat.com/?p=') ||
+        lower.contains('preview=true') ||
+        lower.contains('youtube.com/live/') ||
+        lower.contains('youtu.be/')) {
+      return true;
+    }
+
+    return false;
+  }
 
   static List<RichTextSpanData> _truncateSpansAtBoilerplate(
     List<RichTextSpanData> spans,
