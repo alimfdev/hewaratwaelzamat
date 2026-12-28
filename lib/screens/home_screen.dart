@@ -13,6 +13,7 @@ import 'category_archive_screen.dart';
 import 'favorites_screen.dart';
 import 'info_screens.dart';
 import 'search_screen.dart';
+import '../utils/home_data_cache.dart';
 
 /// Modern editorial homepage for 7ewaratwelzamat.com with smooth progressive loading,
 /// floating app bar, peeking carousels, and full light/dark mode support.
@@ -84,6 +85,33 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _activeRepo = widget.repository;
     _scrollController.addListener(_onScroll);
+    _loadCacheThenFetchData();
+  }
+
+  Future<void> _loadCacheThenFetchData() async {
+    final cachedPosts = await HomeDataCache.getCachedPosts();
+    final cachedCats = await HomeDataCache.getCachedCategories();
+
+    if (mounted && cachedPosts != null && cachedPosts.isNotEmpty) {
+      setState(() {
+        _latestPosts = cachedPosts;
+        _heroPosts = cachedPosts.take(5).toList();
+        if (_dialoguePosts.isEmpty) {
+          _dialoguePosts = cachedPosts.take(3).toList();
+        }
+        if (_newsPosts.isEmpty) {
+          _newsPosts = cachedPosts.skip(3).take(3).toList();
+        }
+        if (_hadithOverlayPosts.isEmpty) {
+          _hadithOverlayPosts = cachedPosts.take(4).toList();
+        }
+        if (cachedCats != null && cachedCats.isNotEmpty) {
+          _categories = cachedCats;
+        }
+        _loading = false;
+      });
+    }
+
     _loadHomeData();
   }
 
@@ -187,6 +215,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (cats != null) {
+      if (latestResult != null) {
+        HomeDataCache.saveCache(posts: latestResult.posts, categories: cats);
+      }
       setState(() {
         _categories = cats;
         _loading = false;
