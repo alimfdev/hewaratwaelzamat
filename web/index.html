@@ -29,22 +29,26 @@
       background-color: #1a1612;
       color: #e5d3b3;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      overflow: hidden;
-      user-select: none;
-      -webkit-user-select: none;
     }
     .splash-container {
-      text-align: center;
-      animation: fadeIn 0.4s ease-out;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #1a1612;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 999999;
+      pointer-events: none;
+      transition: opacity 0.3s ease-out;
     }
     .splash-logo {
-      width: 100px;
-      height: 100px;
-      border-radius: 22px;
+      width: 90px;
+      height: 90px;
+      border-radius: 20px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
       margin-bottom: 20px;
     }
@@ -55,9 +59,8 @@
       margin-bottom: 16px;
     }
     .spinner {
-      width: 32px;
-      height: 32px;
-      margin: 0 auto;
+      width: 30px;
+      height: 30px;
       border: 3px solid rgba(229, 211, 179, 0.2);
       border-radius: 50%;
       border-top-color: #d4af37;
@@ -65,10 +68,6 @@
     }
     @keyframes spin {
       to { transform: rotate(360deg); }
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: scale(0.95); }
-      to { opacity: 1; transform: scale(1); }
     }
   </style>
 </head>
@@ -78,6 +77,19 @@
     <div class="splash-title">حوارات وإلزامات</div>
     <div class="spinner"></div>
   </div>
+  <script>
+    const observer = new MutationObserver(function(mutations) {
+      if (document.querySelector('flutter-view') || document.querySelector('flt-glass-pane') || document.querySelector('canvas')) {
+        const splash = document.getElementById('splash');
+        if (splash) {
+          splash.style.opacity = '0';
+          setTimeout(function() { splash.remove(); }, 300);
+        }
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
