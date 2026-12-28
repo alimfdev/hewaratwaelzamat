@@ -1138,27 +1138,6 @@ class _ShareBar extends StatelessWidget {
                   icon: Icons.share_outlined,
                   onTap: onShareTap,
                 ),
-                if (post.isVideo ||
-                    HtmlContentParser.extractYoutubeVideoId(post.contentHtml) !=
-                        null)
-                  _ShareActionChip(
-                    label: 'مشاهدة الفيديو',
-                    icon: Icons.play_circle_outline_rounded,
-                    onTap: () {
-                      final videoId = HtmlContentParser.extractYoutubeVideoId(
-                        post.contentHtml,
-                      );
-                      final ytUrl = videoId != null && videoId.isNotEmpty
-                          ? 'https://www.youtube.com/watch?v=$videoId'
-                          : 'https://www.youtube.com/results?search_query=${Uri.encodeComponent(post.title)}';
-                      launchExternalUrl(context, ytUrl);
-                    },
-                  ),
-                _ShareActionChip(
-                  label: 'فتح في المتصفح',
-                  icon: Icons.open_in_new_rounded,
-                  onTap: onOpenBrowser,
-                ),
               ],
             ),
           ),

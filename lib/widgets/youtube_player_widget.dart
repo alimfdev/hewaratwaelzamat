@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/html_content_parser.dart';
+import 'site_chrome.dart';
 
 /// Modern YouTube video thumbnail card that opens an in-app player dialog when tapped.
 class AppYoutubePlayer extends StatelessWidget {
@@ -14,6 +16,11 @@ class AppYoutubePlayer extends StatelessWidget {
   void _openPlayerDialog(BuildContext context) {
     final videoId = HtmlContentParser.extractYoutubeVideoId(videoUrl);
     if (videoId == null || videoId.isEmpty) return;
+
+    if (kIsWeb) {
+      launchExternalUrl(context, 'https://www.youtube.com/watch?v=$videoId');
+      return;
+    }
 
     showDialog(
       context: context,
@@ -271,9 +278,12 @@ class _YoutubeDialogPlayerState extends State<_YoutubeDialogPlayer> {
               borderRadius: const BorderRadius.vertical(
                 bottom: Radius.circular(16),
               ),
-              child: YoutubePlayer(
-                controller: _controller,
+              child: AspectRatio(
                 aspectRatio: 16 / 9,
+                child: YoutubePlayer(
+                  controller: _controller,
+                  aspectRatio: 16 / 9,
+                ),
               ),
             ),
           ],
