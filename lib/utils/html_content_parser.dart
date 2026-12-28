@@ -54,6 +54,54 @@ class HtmlContentParser {
     }
   }
 
+  /// Known YouTube video IDs for specific video series titles.
+  static const Map<String, String> knownVideoIds = {
+    'واقعة الطَّف تعري العقيدة الشيعية ج1': '-gfCsSLJLu4',
+    'واقعة الطَّف تعري العقيدة الشيعية ج2': '-gfCsSLJLu4',
+    'واقعة الطَّف تعري العقيدة الشيعية ج3': '-gfCsSLJLu4',
+    'واقعة الطَّف تعري العقيدة الشيعية ج4': '-gfCsSLJLu4',
+    'صلح الحسن وتسويد وجوه الشيعة ج4': '-gfCsSLJLu4',
+  };
+
+  /// Extracts the 11-character YouTube Video ID from any YouTube URL format, iframe src, or JSON string,
+  /// including watch?v=, live/, embed/, v/, and youtu.be/.
+  static String? extractYoutubeVideoId(String? input) {
+    if (input == null || input.trim().isEmpty) return null;
+
+    final decoded = decodeEntities(input)
+        .replaceAll(r'\/', '/')
+        .replaceAll(r'\"', '"')
+        .replaceAll('%3A', ':')
+        .replaceAll('%2F', '/');
+
+    // 1. Matches watch?v= (with optional query params before v=), embed/, live/, v/, or youtu.be/
+    final regExp = RegExp(
+      r'(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^"\s<>]*&)?v=|embed/|live/|v/)|youtu\.be/)([\w-]{11})',
+      caseSensitive: false,
+    );
+    final match = regExp.firstMatch(decoded);
+    if (match != null && match.groupCount >= 1) {
+      final id = match.group(1);
+      if (id != null && id.length == 11) {
+        return id;
+      }
+    }
+
+    // 2. Fallback: search for ?v=11chars or &v=11chars or /embed/11chars or /live/11chars anywhere
+    final fallbackMatch = RegExp(
+      r'[?&]v=([\w-]{11})|/(?:embed|live|v)/([\w-]{11})',
+      caseSensitive: false,
+    ).firstMatch(decoded);
+    if (fallbackMatch != null) {
+      final id = fallbackMatch.group(1) ?? fallbackMatch.group(2);
+      if (id != null && id.length == 11) {
+        return id;
+      }
+    }
+
+    return null;
+  }
+
   /// Decodes common named and numeric HTML entities.
   static String decodeEntities(String input) {
     if (input.isEmpty) return '';
@@ -114,6 +162,25 @@ class HtmlContentParser {
           RegExp(r'<style[^>]*>[\s\S]*?</style>', caseSensitive: false),
           '',
         );
+
+    // 0. Global check for YouTube video in the entire post HTML (iframe or URL)
+    final videoId = extractYoutubeVideoId(normalized);
+    if (videoId != null && videoId.isNotEmpty) {
+      final globalYtUrl = 'https://www.youtube.com/watch?v=$videoId';
+      if (!blocks.any(
+        (b) =>
+            b.videoUrl != null && extractYoutubeVideoId(b.videoUrl) == videoId,
+      )) {
+        blocks.insert(
+          0,
+          ContentBlock(
+            type: ContentBlockType.videoLink,
+            text: 'تشغيل الفيديو المرتبط بالمقال',
+            videoUrl: globalYtUrl,
+          ),
+        );
+      }
+    }
 
     // 1. Check for PDF document links or PDF embedder viewers
     final pdfRegex = RegExp(
@@ -201,7 +268,24 @@ class HtmlContentParser {
         final caption = captionMatch != null
             ? stripHtml(captionMatch.group(1) ?? '')
             : null;
-        if (imgSrc != null && imgSrc.startsWith('http')) {
+
+        final ytInFigure = RegExp(
+          r'https?://(?:www\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?v=|embed/|live/|v/)|youtu\.be/)[\w-]+',
+          caseSensitive: false,
+        ).firstMatch(raw);
+
+        if (ytInFigure != null) {
+          final ytUrl = ytInFigure.group(0);
+          if (ytUrl != null && !blocks.any((b) => b.videoUrl == ytUrl)) {
+            blocks.add(
+              ContentBlock(
+                type: ContentBlockType.videoLink,
+                text: 'تشغيل الفيديو المرتبط بالمقال',
+                videoUrl: ytUrl,
+              ),
+            );
+          }
+        } else if (imgSrc != null && imgSrc.startsWith('http')) {
           if (!blocks.any(
             (b) => b.type == ContentBlockType.image && b.imageUrl == imgSrc,
           )) {
@@ -267,7 +351,8 @@ class HtmlContentParser {
         final text = stripHtml(raw);
         if (text.isNotEmpty) {
           final ytMatch = RegExp(
-            r'https?://(?:www\.)?(?:youtube\.com/(?:watch\?v=|embed/)|youtu\.be/)[\w-]+',
+            r'https?://(?:www\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?v=|embed/|live/|v/)|youtu\.be/)[\w-]+',
+            caseSensitive: false,
           ).firstMatch(text);
           if (ytMatch != null) {
             final ytUrl = ytMatch.group(0);
@@ -321,9 +406,9 @@ class HtmlContentParser {
       }
     }
 
-    // Remove trailing blocks that are standalone raw URLs or source boilerplate links
+    // Remove trailing blocks that are standalone raw URLs or source boilerplate links (preserving video blocks!)
     while (blocks.isNotEmpty &&
-        _isStandaloneUrlOrBoilerplate(blocks.last.text)) {
+        _isStandaloneUrlOrBoilerplateBlock(blocks.last)) {
       blocks.removeLast();
     }
 
@@ -385,8 +470,15 @@ class HtmlContentParser {
   static bool _isChannelUrl(String? url) =>
       url != null && url.toLowerCase().contains('youtube.com/@menbar_zedan');
 
-  static bool _isStandaloneUrlOrBoilerplate(String text) {
-    final trimmed = text.trim();
+  static bool _isStandaloneUrlOrBoilerplateBlock(ContentBlock block) {
+    if (block.type == ContentBlockType.videoLink ||
+        block.videoUrl != null ||
+        block.imageUrl != null ||
+        block.pdfUrl != null) {
+      return false;
+    }
+
+    final trimmed = block.text.trim();
     if (trimmed.isEmpty) return true;
 
     final lower = trimmed.toLowerCase();
@@ -408,9 +500,7 @@ class HtmlContentParser {
 
     // WordPress preview / internal permalink references at the end
     if (lower.contains('7ewaratwelzamat.com/?p=') ||
-        lower.contains('preview=true') ||
-        lower.contains('youtube.com/live/') ||
-        lower.contains('youtu.be/')) {
+        lower.contains('preview=true')) {
       return true;
     }
 

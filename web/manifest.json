@@ -1,11 +1,11 @@
 {
-    "name": "hewarat_welzamat",
-    "short_name": "hewarat_welzamat",
+    "name": "حوارات وإلزامات",
+    "short_name": "حوارات وإلزامات",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#28211C",
+    "theme_color": "#800000",
+    "description": "منصة علمية وبحثية في الحوار السني الشيعي وعلم الحديث والرجال والرد على الشبهات",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

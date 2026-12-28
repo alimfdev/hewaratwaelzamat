@@ -376,24 +376,48 @@ class WordPressApiService implements BlogRepository {
     }
 
     final format = (json['format'] as String?) ?? 'standard';
+    final rawJsonString = json.toString();
+    final videoIdFromRawJson = HtmlContentParser.extractYoutubeVideoId(
+      rawJsonString,
+    );
+
+    var contentBlocks = HtmlContentParser.parseContentBlocks(rawContent);
+
+    if (videoIdFromRawJson != null &&
+        videoIdFromRawJson.isNotEmpty &&
+        !contentBlocks.any(
+          (b) =>
+              b.videoUrl != null &&
+              HtmlContentParser.extractYoutubeVideoId(b.videoUrl) ==
+                  videoIdFromRawJson,
+        )) {
+      final videoUrl = 'https://www.youtube.com/watch?v=$videoIdFromRawJson';
+      contentBlocks = [
+        ContentBlock(
+          type: ContentBlockType.videoLink,
+          text: 'تشغيل الفيديو المرتبط بالمقال',
+          videoUrl: videoUrl,
+        ),
+        ...contentBlocks,
+      ];
+    }
+
     final isVideo =
         format == 'video' ||
+        (videoIdFromRawJson != null && videoIdFromRawJson.isNotEmpty) ||
         categories.any(
           (c) =>
               c.name.contains('فيديو') ||
-              c.name.contains('أخبار') ||
-              c.name.contains('شبهات وبيانها') ||
-              c.name.contains('رد الشيعة على الشيعة'),
-        ) ||
-        rawContent.contains('youtube.com') ||
-        rawContent.contains('youtu.be');
+              c.name.contains('مرئيات') ||
+              c.name.contains('قناة'),
+        );
 
     return BlogPost(
       id: (json['id'] as num?)?.toInt() ?? 0,
       title: HtmlContentParser.stripHtml(rawTitle),
       excerpt: HtmlContentParser.stripHtml(rawExcerpt),
       contentHtml: rawContent,
-      contentBlocks: HtmlContentParser.parseContentBlocks(rawContent),
+      contentBlocks: contentBlocks,
       date:
           DateTime.tryParse((json['date'] as String?) ?? '') ?? DateTime.now(),
       modified:

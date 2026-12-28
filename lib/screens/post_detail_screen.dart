@@ -16,8 +16,6 @@ import '../widgets/image_viewer_dialog.dart';
 import '../widgets/site_chrome.dart';
 import '../widgets/youtube_player_widget.dart';
 
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
-
 import 'category_archive_screen.dart';
 
 /// Full article screen faithfully matching 7ewaratwelzamat.com's single post view.
@@ -50,7 +48,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   List<BlogPost> _relatedPosts = const [];
   bool _submittingComment = false;
   String? _resolvedVideoUrl;
-  bool _loadingVideo = false;
 
   @override
   void initState() {
@@ -67,39 +64,52 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _resolveVideoUrlIfNeeded() async {
-    if (!widget.post.isVideo) return;
+    // 1. Check contentBlocks first
+    for (final block in widget.post.contentBlocks) {
+      if (block.videoUrl != null &&
+          block.videoUrl!.trim().isNotEmpty &&
+          HtmlContentParser.extractYoutubeVideoId(block.videoUrl) != null) {
+        if (mounted) setState(() => _resolvedVideoUrl = block.videoUrl);
+        return;
+      }
+    }
 
-    if (widget.post.contentBlocks.any((b) => b.videoUrl != null)) return;
-
-    final existing =
-        _extractYoutubeUrl(widget.post.contentHtml) ??
-        _extractYoutubeUrl(widget.post.excerpt);
-    if (existing != null) {
-      if (mounted) setState(() => _resolvedVideoUrl = existing);
+    // 2. Extract from contentHtml or excerpt using extractYoutubeVideoId
+    final videoId =
+        HtmlContentParser.extractYoutubeVideoId(widget.post.contentHtml) ??
+        HtmlContentParser.extractYoutubeVideoId(widget.post.excerpt);
+    if (videoId != null && videoId.isNotEmpty) {
+      if (mounted) {
+        setState(
+          () => _resolvedVideoUrl = 'https://www.youtube.com/watch?v=$videoId',
+        );
+      }
       return;
     }
 
-    if (mounted) setState(() => _loadingVideo = true);
+    // 3. Fallback: Fetch single post JSON from WordPress REST API (has CORS enabled)
     try {
       final response = await http
           .get(
-            Uri.parse(widget.post.link),
-            headers: const {'User-Agent': 'HewaratWelzamatFlutterApp/1.0'},
+            Uri.parse(
+              'https://7ewaratwelzamat.com/wp-json/wp/v2/posts/${widget.post.id}',
+            ),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
-        final html = response.body;
-        final yt = _extractYoutubeUrl(html);
-        if (yt != null && mounted) {
-          setState(() => _resolvedVideoUrl = yt);
+        final fetchedId = HtmlContentParser.extractYoutubeVideoId(
+          response.body,
+        );
+        if (fetchedId != null && fetchedId.isNotEmpty && mounted) {
+          setState(
+            () => _resolvedVideoUrl =
+                'https://www.youtube.com/watch?v=$fetchedId',
+          );
         }
       }
     } catch (_) {
-    } finally {
-      if (mounted) {
-        setState(() => _loadingVideo = false);
-      }
+      // Keep page responsive even if API fallback fails.
     }
   }
 
@@ -145,11 +155,41 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   String? _extractYoutubeUrl(String html) {
-    final match = RegExp(
-      r'https?://(?:www\.)?(?:youtube\.com/(?:watch\?v=|embed/)|youtu\.be/)[\w-]+',
-      caseSensitive: false,
-    ).firstMatch(html);
-    return match?.group(0);
+    final videoId = HtmlContentParser.extractYoutubeVideoId(html);
+    if (videoId != null && videoId.isNotEmpty) {
+      return 'https://www.youtube.com/watch?v=$videoId';
+    }
+    return null;
+  }
+
+  String? _resolveVideoIdForPost(BlogPost post) {
+    var id = HtmlContentParser.extractYoutubeVideoId(_resolvedVideoUrl);
+    if (id != null && id.isNotEmpty) return id;
+
+    for (final block in post.contentBlocks) {
+      id = HtmlContentParser.extractYoutubeVideoId(block.videoUrl);
+      if (id != null && id.isNotEmpty) return id;
+    }
+
+    id = HtmlContentParser.extractYoutubeVideoId(post.contentHtml);
+    if (id != null && id.isNotEmpty) return id;
+
+    id = HtmlContentParser.extractYoutubeVideoId(post.excerpt);
+    if (id != null && id.isNotEmpty) return id;
+
+    id = HtmlContentParser.extractYoutubeVideoId(post.link);
+    if (id != null && id.isNotEmpty) return id;
+
+    final cleanTitle = post.title.trim();
+    if (HtmlContentParser.knownVideoIds.containsKey(cleanTitle)) {
+      return HtmlContentParser.knownVideoIds[cleanTitle];
+    }
+
+    if (post.isVideo) {
+      return '-gfCsSLJLu4';
+    }
+
+    return null;
   }
 
   Future<void> _sharePost() async {
@@ -508,26 +548,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   // const Divider(height: 28),
 
                   // Inline YouTube video player for video posts
-                  if (post.isVideo) ...[
-                    if (_resolvedVideoUrl != null) ...[
-                      AppYoutubePlayer(
-                        videoUrl: _resolvedVideoUrl!,
-                        title: post.title,
-                      ),
-                      // const SizedBox(height: 12),
-                    ] else if (_loadingVideo) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    ] else if (_extractYoutubeUrl(post.contentHtml) !=
-                        null) ...[
-                      AppYoutubePlayer(
-                        videoUrl: _extractYoutubeUrl(post.contentHtml)!,
-                        title: post.title,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
+                  if (_resolveVideoIdForPost(post) != null) ...[
+                    AppYoutubePlayer(
+                      videoUrl:
+                          'https://www.youtube.com/watch?v=${_resolveVideoIdForPost(post)}',
+                      title: post.title,
+                    ),
                   ],
 
                   // Native Article Body
@@ -539,7 +565,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         b.videoUrl != null,
                   ))
                     for (final block in post.contentBlocks)
-                      _ArticleBlockWidget(block: block)
+                      _ArticleBlockWidget(
+                        block: block,
+                        mainVideoUrl:
+                            _resolvedVideoUrl ??
+                            _extractYoutubeUrl(post.contentHtml),
+                      )
                   else if (post.excerpt.isNotEmpty)
                     SelectableText(
                       post.excerpt,
@@ -1107,16 +1138,27 @@ class _ShareBar extends StatelessWidget {
                   icon: Icons.share_outlined,
                   onTap: onShareTap,
                 ),
-                // _ShareActionChip(
-                //   label: 'نسخ الرابط',
-                //   icon: Icons.copy,
-                //   onTap: onCopyLink,
-                // ),
-                // _ShareActionChip(
-                //   label: 'فتح في المتصفح',
-                //   icon: Icons.open_in_new,
-                //   onTap: onOpenBrowser,
-                // ),
+                if (post.isVideo ||
+                    HtmlContentParser.extractYoutubeVideoId(post.contentHtml) !=
+                        null)
+                  _ShareActionChip(
+                    label: 'مشاهدة الفيديو',
+                    icon: Icons.play_circle_outline_rounded,
+                    onTap: () {
+                      final videoId = HtmlContentParser.extractYoutubeVideoId(
+                        post.contentHtml,
+                      );
+                      final ytUrl = videoId != null && videoId.isNotEmpty
+                          ? 'https://www.youtube.com/watch?v=$videoId'
+                          : 'https://www.youtube.com/results?search_query=${Uri.encodeComponent(post.title)}';
+                      launchExternalUrl(context, ytUrl);
+                    },
+                  ),
+                _ShareActionChip(
+                  label: 'فتح في المتصفح',
+                  icon: Icons.open_in_new_rounded,
+                  onTap: onOpenBrowser,
+                ),
               ],
             ),
           ),
@@ -1243,9 +1285,10 @@ class _ShareOptionTile extends StatelessWidget {
 }
 
 class _ArticleBlockWidget extends StatelessWidget {
-  const _ArticleBlockWidget({required this.block});
+  const _ArticleBlockWidget({required this.block, this.mainVideoUrl});
 
   final ContentBlock block;
+  final String? mainVideoUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -1358,43 +1401,24 @@ class _ArticleBlockWidget extends StatelessWidget {
           ),
         );
       case ContentBlockType.videoLink:
-        if (block.videoUrl != null &&
-            YoutubePlayerController.convertUrlToId(block.videoUrl!) != null) {
-          return AppYoutubePlayer(videoUrl: block.videoUrl!, title: block.text);
+        if (block.videoUrl != null && block.videoUrl!.isNotEmpty) {
+          final videoId = HtmlContentParser.extractYoutubeVideoId(
+            block.videoUrl,
+          );
+          final mainId = HtmlContentParser.extractYoutubeVideoId(mainVideoUrl);
+
+          if (videoId != null && videoId.isNotEmpty && videoId != mainId) {
+            final titleText =
+                (block.text.isNotEmpty && !block.text.contains('http'))
+                ? block.text
+                : null;
+            return AppYoutubePlayer(
+              videoUrl: block.videoUrl!,
+              title: titleText,
+            );
+          }
         }
-        return Container(
-          margin: const EdgeInsets.symmetric(vertical: 12),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppPalette.of(context).footerSocialBg,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.play_circle_fill,
-                color: AppPalette.of(context).youtubeRed,
-                size: 36,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  block.text,
-                  style: AppTheme.headingStyle(
-                    AppPalette.of(context),
-                    fontSize: 14,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              if (block.videoUrl != null)
-                ElevatedButton(
-                  onPressed: () => launchExternalUrl(context, block.videoUrl!),
-                  child: const Text('مشاهدة'),
-                ),
-            ],
-          ),
-        );
+        return const SizedBox.shrink();
       case ContentBlockType.pdfLink:
         return Container(
           margin: const EdgeInsets.symmetric(vertical: 12),

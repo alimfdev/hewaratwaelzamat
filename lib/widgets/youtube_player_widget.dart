@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/html_content_parser.dart';
 
 /// Modern YouTube video thumbnail card that opens an in-app player dialog when tapped.
 class AppYoutubePlayer extends StatelessWidget {
@@ -11,7 +12,7 @@ class AppYoutubePlayer extends StatelessWidget {
   final String? title;
 
   void _openPlayerDialog(BuildContext context) {
-    final videoId = YoutubePlayerController.convertUrlToId(videoUrl);
+    final videoId = HtmlContentParser.extractYoutubeVideoId(videoUrl);
     if (videoId == null || videoId.isEmpty) return;
 
     showDialog(
@@ -23,7 +24,7 @@ class AppYoutubePlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final videoId = YoutubePlayerController.convertUrlToId(videoUrl);
+    final videoId = HtmlContentParser.extractYoutubeVideoId(videoUrl);
     if (videoId == null || videoId.isEmpty) {
       return const SizedBox.shrink();
     }
