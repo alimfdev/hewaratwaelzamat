@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
-import '../theme/appearance.dart';
 
 /// Clean Material 3 Bottom Navigation Bar providing smooth one-handed access
-/// to Home, Categories/Menu, Search, Favorites, Theme Toggle, and Back actions.
+/// to Home, Categories/Menu, Search, Favorites, and Back actions.
 class AppBottomNavigationBar extends StatelessWidget {
   const AppBottomNavigationBar({
     super.key,
@@ -28,7 +27,6 @@ class AppBottomNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final appearance = AppearanceScope.of(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -71,7 +69,11 @@ class AppBottomNavigationBar extends StatelessWidget {
                 if (onHomeTap != null) onHomeTap!();
                 break;
               case 1:
-                onMenuTap();
+                if (canPop && onBackTap != null) {
+                  onBackTap!();
+                } else if (onSearchTap != null) {
+                  onSearchTap!();
+                }
                 break;
               case 2:
                 if (onSearchTap != null) onSearchTap!();
@@ -80,15 +82,7 @@ class AppBottomNavigationBar extends StatelessWidget {
                 if (onFavoritesTap != null) onFavoritesTap!();
                 break;
               case 4:
-                if (canPop && onBackTap != null) {
-                  onBackTap!();
-                } else {
-                  appearance.onChanged(
-                    appearance.isDark
-                        ? AppearanceMode.light
-                        : AppearanceMode.dark,
-                  );
-                }
+                onMenuTap();
                 break;
             }
           },
@@ -98,11 +92,12 @@ class AppBottomNavigationBar extends StatelessWidget {
               selectedIcon: Icon(Icons.home_rounded),
               label: '',
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.menu),
-              selectedIcon: Icon(Icons.menu),
-              label: '',
-            ),
+            if (canPop)
+              const NavigationDestination(
+                icon: Icon(Icons.arrow_back_rounded),
+                selectedIcon: Icon(Icons.arrow_back_rounded),
+                label: '',
+              ),
             const NavigationDestination(
               icon: Icon(Icons.search_rounded),
               selectedIcon: Icon(Icons.search_rounded),
@@ -113,26 +108,11 @@ class AppBottomNavigationBar extends StatelessWidget {
               selectedIcon: Icon(Icons.bookmark_rounded),
               label: '',
             ),
-            if (canPop)
-              const NavigationDestination(
-                icon: Icon(Icons.arrow_back_rounded),
-                selectedIcon: Icon(Icons.arrow_back_rounded),
-                label: '',
-              )
-            else
-              NavigationDestination(
-                icon: Icon(
-                  appearance.isDark
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined,
-                ),
-                selectedIcon: Icon(
-                  appearance.isDark
-                      ? Icons.light_mode_rounded
-                      : Icons.dark_mode_rounded,
-                ),
-                label: '',
-              ),
+            const NavigationDestination(
+              icon: Icon(Icons.menu),
+              selectedIcon: Icon(Icons.menu),
+              label: '',
+            ),
           ],
         ),
       ),
