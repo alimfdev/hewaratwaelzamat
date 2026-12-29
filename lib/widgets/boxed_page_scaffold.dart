@@ -8,6 +8,7 @@ import '../screens/post_detail_screen.dart';
 import '../screens/search_screen.dart';
 import '../services/wordpress_api_service.dart';
 import '../theme/app_theme.dart';
+import 'app_bottom_navigation_bar.dart';
 import 'site_chrome.dart';
 
 /// Shared modern app shell matching HomeScreen with a floating SliverAppBar,
@@ -147,6 +148,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 880;
     final horizontalPad = isWide ? 24.0 : 14.0;
+    final canPop = Navigator.of(context).canPop();
 
     final scrollView = CustomScrollView(
       controller: _scrollController,
@@ -169,11 +171,20 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
               color: palette.goldAccent.withValues(alpha: 0.45),
             ),
           ),
-          leading: IconButton(
-            tooltip: 'القائمة',
-            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-            icon: const Icon(Icons.menu, color: Colors.white),
-          ),
+          leading: canPop
+              ? IconButton(
+                  tooltip: 'رجوع',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                  ),
+                )
+              : IconButton(
+                  tooltip: 'القائمة',
+                  onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                  icon: const Icon(Icons.menu, color: Colors.white),
+                ),
           titleSpacing: 4,
           title: Text(
             widget.title ?? 'حوارات وإلزامات',
@@ -279,14 +290,14 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
               child: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
             )
           : null,
-      // bottomNavigationBar: AppBottomNavigationBar(
-      //   canPop: canPop,
-      //   onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
-      //   onHomeTap: canPop ? _navigateHome : null,
-      //   onSearchTap: widget.showSearchAction ? _openSearch : null,
-      //   onFavoritesTap: widget.showFavoritesAction ? _openFavorites : null,
-      //   onBackTap: canPop ? () => Navigator.of(context).maybePop() : null,
-      // ),
+      bottomNavigationBar: AppBottomNavigationBar(
+        canPop: canPop,
+        onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+        onHomeTap: _navigateHome,
+        onSearchTap: widget.showSearchAction ? _openSearch : null,
+        onFavoritesTap: widget.showFavoritesAction ? _openFavorites : null,
+        onBackTap: () => Navigator.of(context).maybePop(),
+      ),
     );
   }
 }
