@@ -48,57 +48,9 @@
       height: 100vh;
       overflow: hidden;
     }
-    .splash-container {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background-color: #1a1612;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 999999;
-      pointer-events: none;
-      transform: translateZ(0);
-      will-change: opacity;
-      transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .splash-logo {
-      width: 86px;
-      height: 86px;
-      border-radius: 20px;
-      margin-bottom: 18px;
-      background-color: transparent;
-      object-fit: contain;
-    }
-    .splash-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: #e5d3b3;
-      margin-bottom: 16px;
-      letter-spacing: -0.2px;
-    }
-    .spinner {
-      width: 28px;
-      height: 28px;
-      border: 3px solid rgba(229, 211, 179, 0.2);
-      border-radius: 50%;
-      border-top-color: #d4af37;
-      animation: spin 0.75s linear infinite;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
   </style>
 </head>
 <body>
-  <div class="splash-container" id="splash">
-    <img class="splash-logo" src="icons/Icon-192.png" alt="Logo">
-    <div class="splash-title">حوارات وإلزامات</div>
-    <div class="spinner"></div>
-  </div>
   <script>
     // Unregister stale service workers so Samsung Internet & Chrome PWA always fetch fresh code
     if ('serviceWorker' in navigator) {
@@ -108,20 +60,6 @@
         }
       });
     }
-
-    (function() {
-      const observer = new MutationObserver(function() {
-        if (document.querySelector('flutter-view') || document.querySelector('flt-glass-pane') || document.querySelector('canvas')) {
-          const splash = document.getElementById('splash');
-          if (splash) {
-            splash.style.opacity = '0';
-            setTimeout(function() { splash.remove(); }, 250);
-          }
-          observer.disconnect();
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
