@@ -100,6 +100,15 @@
     <div class="spinner"></div>
   </div>
   <script>
+    // Unregister stale service workers so Samsung Internet & Chrome PWA always fetch fresh code
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for(let registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
+
     (function() {
       const observer = new MutationObserver(function() {
         if (document.querySelector('flutter-view') || document.querySelector('flt-glass-pane') || document.querySelector('canvas')) {

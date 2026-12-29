@@ -148,7 +148,8 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 880;
     final horizontalPad = isWide ? 24.0 : 14.0;
-    final canPop = Navigator.of(context).canPop();
+    final canPop =
+        ModalRoute.of(context)?.canPop ?? Navigator.of(context).canPop();
 
     final scrollView = CustomScrollView(
       controller: _scrollController,
