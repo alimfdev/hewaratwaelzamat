@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Full-screen zoomable image viewer dialog with pinch-to-zoom, pan, and close controls.
+import 'app_bottom_navigation_bar.dart';
+
+/// Full-screen zoomable image viewer dialog with pinch-to-zoom, pan, close controls,
+/// and visible bottom navigation bar.
 class ImageViewerDialog extends StatelessWidget {
   const ImageViewerDialog({super.key, required this.imageUrl, this.caption});
 
@@ -15,7 +18,7 @@ class ImageViewerDialog extends StatelessWidget {
     showDialog(
       context: context,
       useRootNavigator: true,
-      barrierColor: Colors.black.withValues(alpha: 0.9),
+      barrierColor: Colors.black.withValues(alpha: 0.92),
       builder: (_) => ImageViewerDialog(imageUrl: imageUrl, caption: caption),
     );
   }
@@ -37,6 +40,7 @@ class ImageViewerDialog extends StatelessWidget {
                 child: Image.network(
                   imageUrl,
                   fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
                     return const Center(
@@ -73,7 +77,7 @@ class ImageViewerDialog extends StatelessWidget {
           // Bottom caption if available
           if (caption != null && caption!.isNotEmpty)
             Positioned(
-              bottom: 24,
+              bottom: 12,
               left: 24,
               right: 24,
               child: SafeArea(
@@ -92,6 +96,13 @@ class ImageViewerDialog extends StatelessWidget {
               ),
             ),
         ],
+      ),
+      bottomNavigationBar: AppBottomNavigationBar(
+        canPop: true,
+        onMenuTap: () => Navigator.of(context).pop(),
+        onHomeTap: () =>
+            Navigator.of(context).popUntil((route) => route.isFirst),
+        onBackTap: () => Navigator.of(context).pop(),
       ),
     );
   }

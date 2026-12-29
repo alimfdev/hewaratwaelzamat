@@ -113,6 +113,8 @@ class _SiteBrandEmblem extends StatelessWidget {
           kSiteLogoUrl,
           height: compact ? 54 : 112,
           fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          isAntiAlias: true,
           errorBuilder: (_, _, _) => Container(
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 12 : 18,
@@ -258,6 +260,8 @@ class SiteNavBar extends StatelessWidget {
                         kSiteLogoUrl,
                         height: 36,
                         fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        isAntiAlias: true,
                         errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                       const SizedBox(width: 8),
@@ -464,6 +468,8 @@ class SiteDrawer extends StatelessWidget {
                           kSiteLogoUrl,
                           height: 42,
                           fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                          isAntiAlias: true,
                           errorBuilder: (_, _, _) => Icon(
                             Icons.menu_book,
                             color: AppPalette.of(context).goldAccent,

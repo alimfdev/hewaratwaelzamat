@@ -86,6 +86,8 @@ class _SoftImagePlaceholder extends StatelessWidget {
             kSiteLogoUrl,
             height: 54,
             fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            isAntiAlias: true,
             errorBuilder: (_, _, _) => Icon(
               Icons.auto_stories_rounded,
               color: palette.goldAccent,
