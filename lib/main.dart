@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -14,6 +16,23 @@ import 'utils/favorites_store.dart';
 export 'theme/appearance.dart'
     show AppearanceMode, AppearanceStore, AppearanceScope;
 export 'utils/favorites_store.dart' show FavoritesStore, FavoritesScope;
+
+class SmoothWebScrollBehavior extends MaterialScrollBehavior {
+  const SmoothWebScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  }
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -123,6 +142,7 @@ class _HewaratAppState extends State<HewaratApp> {
     return MaterialApp(
       title: 'موقع حوارات وإلزامات',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const SmoothWebScrollBehavior(),
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: [

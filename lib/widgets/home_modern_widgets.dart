@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/blog_models.dart';
@@ -168,9 +169,11 @@ BoxDecoration modernCardDecoration(
     boxShadow: elevated && !palette.isDark
         ? [
             BoxShadow(
-              color: palette.maroonHeader.withValues(alpha: 0.055),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: palette.maroonHeader.withValues(
+                alpha: kIsWeb ? 0.035 : 0.055,
+              ),
+              blurRadius: kIsWeb ? 6 : 16,
+              offset: Offset(0, kIsWeb ? 3 : 6),
             ),
           ]
         : null,
