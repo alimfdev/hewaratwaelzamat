@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:hewarat_welzamat/widgets/app_bottom_navigation_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/blog_models.dart';
@@ -441,14 +442,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
               )
             : null,
-        // bottomNavigationBar: AppBottomNavigationBar(
-        //   canPop: false,
-        //   selectedIndex: 0,
-        //   onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
-        //   onHomeTap: _scrollToTop,
-        //   onSearchTap: _openSearch,
-        //   onFavoritesTap: _openFavorites,
-        // ),
+        bottomNavigationBar: AppBottomNavigationBar(
+          canPop: false,
+          selectedIndex: 0,
+          onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+          onHomeTap: _scrollToTop,
+          onSearchTap: _openSearch,
+          onFavoritesTap: _openFavorites,
+        ),
       ),
     );
   }

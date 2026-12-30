@@ -62,41 +62,25 @@ class AppBottomNavigationBar extends StatelessWidget {
         child: NavigationBar(
           height: 56,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-          selectedIndex: selectedIndex.clamp(0, canPop ? 4 : 3),
+          selectedIndex: selectedIndex.clamp(0, 3),
           onDestinationSelected: (index) {
-            if (canPop) {
-              switch (index) {
-                case 0:
-                  if (onHomeTap != null) onHomeTap!();
-                  break;
-                case 1:
-                  if (onBackTap != null) onBackTap!();
-                  break;
-                case 2:
-                  if (onSearchTap != null) onSearchTap!();
-                  break;
-                case 3:
+            switch (index) {
+              case 0:
+                if (onHomeTap != null) onHomeTap!();
+                break;
+              case 1:
+                if (canPop && onBackTap != null) {
+                  onBackTap!();
+                } else {
                   onMenuTap();
-                  break;
-                case 4:
-                  if (onFavoritesTap != null) onFavoritesTap!();
-                  break;
-              }
-            } else {
-              switch (index) {
-                case 0:
-                  if (onHomeTap != null) onHomeTap!();
-                  break;
-                case 1:
-                  onMenuTap();
-                  break;
-                case 2:
-                  if (onSearchTap != null) onSearchTap!();
-                  break;
-                case 3:
-                  if (onFavoritesTap != null) onFavoritesTap!();
-                  break;
-              }
+                }
+                break;
+              case 2:
+                if (onSearchTap != null) onSearchTap!();
+                break;
+              case 3:
+                if (onFavoritesTap != null) onFavoritesTap!();
+                break;
             }
           },
           destinations: [
@@ -122,12 +106,6 @@ class AppBottomNavigationBar extends StatelessWidget {
               selectedIcon: Icon(Icons.search_rounded),
               label: '',
             ),
-            if (canPop)
-              const NavigationDestination(
-                icon: Icon(Icons.menu),
-                selectedIcon: Icon(Icons.menu),
-                label: '',
-              ),
             const NavigationDestination(
               icon: Icon(Icons.bookmark_outline_rounded),
               selectedIcon: Icon(Icons.bookmark_rounded),
