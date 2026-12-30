@@ -128,20 +128,20 @@ class AppYoutubePlayer extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: const [
-                          Icon(
-                            Icons.play_circle_fill,
-                            color: Color(0xFFCC181E),
-                            size: 14,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'تشغيل داخل التطبيق',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          // Icon(
+                          //   Icons.play_circle_fill,
+                          //   color: Color(0xFFCC181E),
+                          //   size: 14,
+                          // ),
+                          // SizedBox(width: 4),
+                          // Text(
+                          //   'تشغيل داخل التطبيق',
+                          //   style: TextStyle(
+                          //     color: Colors.white,
+                          //     fontSize: 11,
+                          //     fontWeight: FontWeight.w600,
+                          //   ),
+                          // ),
                         ],
                       ),
                     ),
