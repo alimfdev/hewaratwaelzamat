@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app_bottom_navigation_bar.dart';
+import '../theme/app_theme.dart';
 
 /// Full-screen zoomable image viewer dialog with pinch-to-zoom, pan, close controls,
 /// and visible bottom navigation bar.
@@ -97,12 +97,52 @@ class ImageViewerDialog extends StatelessWidget {
             ),
         ],
       ),
-      bottomNavigationBar: AppBottomNavigationBar(
-        canPop: true,
-        onMenuTap: () => Navigator.of(context).pop(),
-        onHomeTap: () =>
-            Navigator.of(context).popUntil((route) => route.isFirst),
-        onBackTap: () => Navigator.of(context).pop(),
+      bottomNavigationBar: Container(
+        height: 64,
+        color: Colors.black87,
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: AppPalette.of(context).primaryBrown,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppPalette.of(context).goldAccent
+                        .withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'إغلاق والعودة للمقال',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
