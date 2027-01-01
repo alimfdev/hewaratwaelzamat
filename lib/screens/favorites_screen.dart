@@ -77,6 +77,7 @@ class FavoritesScreen extends StatelessWidget {
               if (favorites.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Material(
+                  animationDuration: Duration.zero,
                   color: palette.headingRed.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                   clipBehavior: Clip.antiAlias,

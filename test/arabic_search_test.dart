@@ -58,7 +58,7 @@ void main() {
         // Search with plain alef
         final res1 = await repo.fetchPosts(search: 'اسحاق');
         expect(res1.posts.isNotEmpty, isTrue);
-        expect(res1.posts.first.title, contains('اسحاق'));
+        expect(res1.posts.first.excerpt, contains('اسحاق'));
 
         // Search with hamza alef
         final res2 = await repo.fetchPosts(search: 'إسحاق');

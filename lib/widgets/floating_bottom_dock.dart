@@ -145,6 +145,7 @@ class _DockIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
+        animationDuration: Duration.zero,
         color: highlight
             ? palette.goldAccent.withValues(alpha: 0.22)
             : Colors.transparent,

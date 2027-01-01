@@ -169,6 +169,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               for (final s in suggestions)
                 Material(
+                  animationDuration: Duration.zero,
                   color: palette.cardWhite,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),

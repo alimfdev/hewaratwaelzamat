@@ -66,6 +66,7 @@ class AppYoutubePlayer extends StatelessWidget {
                   Image.network(
                     thumbnailUrl,
                     fit: BoxFit.cover,
+                    cacheWidth: 720,
                     errorBuilder: (_, _, _) => Container(
                       color: Colors.grey[900],
                       child: const Center(

@@ -63,23 +63,103 @@ class HtmlContentParser {
     'صلح الحسن وتسويد وجوه الشيعة ج4': '-gfCsSLJLu4',
   };
 
+  static final RegExp _ytPrimaryRegex = RegExp(
+    r'(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^"\s<>]*&)?v=|embed/|live/|v/)|youtu\.be/)([\w-]{11})',
+    caseSensitive: false,
+  );
+  static final RegExp _ytFallbackRegex = RegExp(
+    r'[?&]v=([\w-]{11})|/(?:embed|live|v)/([\w-]{11})',
+    caseSensitive: false,
+  );
+  static final RegExp _numericEntityRegex = RegExp(r'&#(\d+);');
+  static final RegExp _hexEntityRegex = RegExp(r'&#x([0-9a-fA-F]+);');
+  static final RegExp _brTagRegex = RegExp(r'<br\s*/?>', caseSensitive: false);
+  static final RegExp _pCloseTagRegex = RegExp(r'</p>', caseSensitive: false);
+  static final RegExp _allHtmlTagsRegex = RegExp(r'<[^>]*>');
+  static final RegExp _whitespaceNormalizeRegex = RegExp(r'[ \t\r]+');
+  static final RegExp _multilineNormalizeRegex = RegExp(r'\n\s*\n+');
+  static final RegExp _crlfRegex = RegExp(r'\r\n?');
+  static final RegExp _scriptTagRegex = RegExp(
+    r'<script[^>]*>[\s\S]*?</script>',
+    caseSensitive: false,
+  );
+  static final RegExp _styleTagRegex = RegExp(
+    r'<style[^>]*>[\s\S]*?</style>',
+    caseSensitive: false,
+  );
+  static final RegExp _pdfRegex = RegExp(
+    r'<a\b[^>]*href=["\x27]([^"\x27]+\.pdf(?:\?[^"\x27]*)?)["\x27][^>]*>([\s\S]*?)</a>',
+    caseSensitive: false,
+  );
+  static final RegExp _blockPattern = RegExp(
+    r'(<h[1-6][^>]*>[\s\S]*?</h[1-6]>'
+    r'|<blockquote[^>]*>[\s\S]*?</blockquote>'
+    r'|<figure[^>]*>[\s\S]*?</figure>'
+    r'|<iframe[^>]*>[\s\S]*?</iframe>'
+    r'|<li[^>]*>[\s\S]*?</li>'
+    r'|<p[^>]*>[\s\S]*?</p>'
+    r'|<div[^>]*>[\s\S]*?</div>'
+    r'|<table[^>]*>[\s\S]*?</table>'
+    r'|<img[^>]+>)',
+    caseSensitive: false,
+  );
+  static final RegExp _nestedBlockRegex = RegExp(
+    r'<(?:p|h[1-6]|blockquote|ul|ol|table|figure)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _figcaptionRegex = RegExp(
+    r'<figcaption[^>]*>([\s\S]*?)</figcaption>',
+    caseSensitive: false,
+  );
+  static final RegExp _ytUrlRegex = RegExp(
+    r'https?://(?:www\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?v=|embed/|live/|v/)|youtu\.be/)[\w-]+',
+    caseSensitive: false,
+  );
+  static final RegExp _anchorRegex = RegExp(
+    r'<a\b[^>]*href=["\x27]([^"\x27]+)["\x27][^>]*>([\s\S]*?)</a>',
+    caseSensitive: false,
+  );
+  static final RegExp _colorHexRegex = RegExp(
+    r'color\s*:\s*#([0-9a-fA-F]{6})',
+    caseSensitive: false,
+  );
+  static final RegExp _colorRedRegex = RegExp(
+    r'color\s*:\s*red\b',
+    caseSensitive: false,
+  );
+
   /// Extracts the 11-character YouTube Video ID from any YouTube URL format, iframe src, or JSON string,
   /// including watch?v=, live/, embed/, v/, and youtu.be/.
   static String? extractYoutubeVideoId(String? input) {
-    if (input == null || input.trim().isEmpty) return null;
+    if (input == null || input.isEmpty) return null;
 
-    final decoded = decodeEntities(input)
-        .replaceAll(r'\/', '/')
-        .replaceAll(r'\"', '"')
-        .replaceAll('%3A', ':')
-        .replaceAll('%2F', '/');
+    // Fast path: avoid decoding entities / running regexes on large HTML blobs
+    // that contain no YouTube markers at all.
+    final lower = input.toLowerCase();
+    if (!lower.contains('youtu') &&
+        !lower.contains('v=') &&
+        !lower.contains('/embed/') &&
+        !lower.contains('/live/') &&
+        !lower.contains('/v/')) {
+      return null;
+    }
 
-    // 1. Matches watch?v= (with optional query params before v=), embed/, live/, v/, or youtu.be/
-    final regExp = RegExp(
-      r'(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^"\s<>]*&)?v=|embed/|live/|v/)|youtu\.be/)([\w-]{11})',
-      caseSensitive: false,
-    );
-    final match = regExp.firstMatch(decoded);
+    var decoded = input;
+    if (decoded.contains('&')) {
+      decoded = decodeEntities(decoded);
+    }
+    if (decoded.contains(r'\/') ||
+        decoded.contains(r'\"') ||
+        decoded.contains('%3') ||
+        decoded.contains('%2')) {
+      decoded = decoded
+          .replaceAll(r'\/', '/')
+          .replaceAll(r'\"', '"')
+          .replaceAll('%3A', ':')
+          .replaceAll('%2F', '/');
+    }
+
+    final match = _ytPrimaryRegex.firstMatch(decoded);
     if (match != null && match.groupCount >= 1) {
       final id = match.group(1);
       if (id != null && id.length == 11) {
@@ -87,11 +167,7 @@ class HtmlContentParser {
       }
     }
 
-    // 2. Fallback: search for ?v=11chars or &v=11chars or /embed/11chars or /live/11chars anywhere
-    final fallbackMatch = RegExp(
-      r'[?&]v=([\w-]{11})|/(?:embed|live|v)/([\w-]{11})',
-      caseSensitive: false,
-    ).firstMatch(decoded);
+    final fallbackMatch = _ytFallbackRegex.firstMatch(decoded);
     if (fallbackMatch != null) {
       final id = fallbackMatch.group(1) ?? fallbackMatch.group(2);
       if (id != null && id.length == 11) {
@@ -104,7 +180,7 @@ class HtmlContentParser {
 
   /// Decodes common named and numeric HTML entities.
   static String decodeEntities(String input) {
-    if (input.isEmpty) return '';
+    if (input.isEmpty || !input.contains('&')) return input;
     var text = input
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&amp;', '&')
@@ -119,13 +195,13 @@ class HtmlContentParser {
         .replaceAll('&laquo;', '«')
         .replaceAll('&raquo;', '»');
 
-    text = text.replaceAllMapped(RegExp(r'&#(\d+);'), (match) {
+    text = text.replaceAllMapped(_numericEntityRegex, (match) {
       final code = int.tryParse(match.group(1) ?? '');
       if (code == null || code <= 0) return match.group(0) ?? '';
       return String.fromCharCode(code);
     });
 
-    text = text.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (match) {
+    text = text.replaceAllMapped(_hexEntityRegex, (match) {
       final code = int.tryParse(match.group(1) ?? '', radix: 16);
       if (code == null || code <= 0) return match.group(0) ?? '';
       return String.fromCharCode(code);
@@ -138,12 +214,12 @@ class HtmlContentParser {
   static String stripHtml(String html) {
     if (html.isEmpty) return '';
     final withoutBreaks = html
-        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n');
-    final stripped = withoutBreaks.replaceAll(RegExp(r'<[^>]*>'), ' ');
+        .replaceAll(_brTagRegex, '\n')
+        .replaceAll(_pCloseTagRegex, '\n');
+    final stripped = withoutBreaks.replaceAll(_allHtmlTagsRegex, ' ');
     return decodeEntities(stripped)
-        .replaceAll(RegExp(r'[ \t\r]+'), ' ')
-        .replaceAll(RegExp(r'\n\s*\n+'), '\n')
+        .replaceAll(_whitespaceNormalizeRegex, ' ')
+        .replaceAll(_multilineNormalizeRegex, '\n')
         .trim();
   }
 
@@ -153,15 +229,9 @@ class HtmlContentParser {
 
     final blocks = <ContentBlock>[];
     final normalized = html
-        .replaceAll(RegExp(r'\r\n?'), '\n')
-        .replaceAll(
-          RegExp(r'<script[^>]*>[\s\S]*?</script>', caseSensitive: false),
-          '',
-        )
-        .replaceAll(
-          RegExp(r'<style[^>]*>[\s\S]*?</style>', caseSensitive: false),
-          '',
-        );
+        .replaceAll(_crlfRegex, '\n')
+        .replaceAll(_scriptTagRegex, '')
+        .replaceAll(_styleTagRegex, '');
 
     // 0. Global check for YouTube video in the entire post HTML (iframe or URL)
     final videoId = extractYoutubeVideoId(normalized);
@@ -183,11 +253,7 @@ class HtmlContentParser {
     }
 
     // 1. Check for PDF document links or PDF embedder viewers
-    final pdfRegex = RegExp(
-      r'<a\b[^>]*href=["\x27]([^"\x27]+\.pdf(?:\?[^"\x27]*)?)["\x27][^>]*>([\s\S]*?)</a>',
-      caseSensitive: false,
-    );
-    for (final pdfMatch in pdfRegex.allMatches(normalized)) {
+    for (final pdfMatch in _pdfRegex.allMatches(normalized)) {
       final pdfUrl = decodeEntities(pdfMatch.group(1) ?? '');
       final label = stripHtml(pdfMatch.group(2) ?? '');
       if (pdfUrl.isNotEmpty &&
@@ -205,31 +271,19 @@ class HtmlContentParser {
     }
 
     // 2. Comprehensive block pattern matching headings, blockquotes, figures, iframes, list items, paragraphs, divs, tables, images
-    final blockPattern = RegExp(
-      r'(<h[1-6][^>]*>[\s\S]*?</h[1-6]>'
-      r'|<blockquote[^>]*>[\s\S]*?</blockquote>'
-      r'|<figure[^>]*>[\s\S]*?</figure>'
-      r'|<iframe[^>]*>[\s\S]*?</iframe>'
-      r'|<li[^>]*>[\s\S]*?</li>'
-      r'|<p[^>]*>[\s\S]*?</p>'
-      r'|<div[^>]*>[\s\S]*?</div>'
-      r'|<table[^>]*>[\s\S]*?</table>'
-      r'|<img[^>]+>)',
-      caseSensitive: false,
-    );
-
-    final matches = blockPattern.allMatches(normalized).toList();
+    final matches = _blockPattern.allMatches(normalized).toList();
+    final seenVideoUrls = <String>{
+      for (final b in blocks)
+        if (b.videoUrl != null) b.videoUrl!,
+    };
+    final seenImageUrls = <String>{};
 
     for (final match in matches) {
       final raw = match.group(0) ?? '';
       final lower = raw.toLowerCase();
 
       // Skip outer divs that wrap nested block elements to prevent double rendering
-      if (lower.startsWith('<div') &&
-          RegExp(
-            r'<(?:p|h[1-6]|blockquote|ul|ol|table|figure)\b',
-            caseSensitive: false,
-          ).hasMatch(raw)) {
+      if (lower.startsWith('<div') && _nestedBlockRegex.hasMatch(raw)) {
         continue;
       }
 
@@ -261,22 +315,16 @@ class HtmlContentParser {
       } else if (lower.startsWith('<figure') || lower.startsWith('<img')) {
         final imgSrc =
             _extractAttribute(raw, 'src') ?? _extractAttribute(raw, 'data-src');
-        final captionMatch = RegExp(
-          r'<figcaption[^>]*>([\s\S]*?)</figcaption>',
-          caseSensitive: false,
-        ).firstMatch(raw);
+        final captionMatch = _figcaptionRegex.firstMatch(raw);
         final caption = captionMatch != null
             ? stripHtml(captionMatch.group(1) ?? '')
             : null;
 
-        final ytInFigure = RegExp(
-          r'https?://(?:www\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?v=|embed/|live/|v/)|youtu\.be/)[\w-]+',
-          caseSensitive: false,
-        ).firstMatch(raw);
+        final ytInFigure = _ytUrlRegex.firstMatch(raw);
 
         if (ytInFigure != null) {
           final ytUrl = ytInFigure.group(0);
-          if (ytUrl != null && !blocks.any((b) => b.videoUrl == ytUrl)) {
+          if (ytUrl != null && seenVideoUrls.add(ytUrl)) {
             blocks.add(
               ContentBlock(
                 type: ContentBlockType.videoLink,
@@ -286,9 +334,7 @@ class HtmlContentParser {
             );
           }
         } else if (imgSrc != null && imgSrc.startsWith('http')) {
-          if (!blocks.any(
-            (b) => b.type == ContentBlockType.image && b.imageUrl == imgSrc,
-          )) {
+          if (seenImageUrls.add(imgSrc)) {
             blocks.add(
               ContentBlock(
                 type: ContentBlockType.image,
@@ -313,7 +359,7 @@ class HtmlContentParser {
         final src = _extractAttribute(raw, 'src');
         if (src != null && src.isNotEmpty) {
           final normalizedUrl = src.startsWith('//') ? 'https:$src' : src;
-          if (!blocks.any((b) => b.videoUrl == normalizedUrl)) {
+          if (seenVideoUrls.add(normalizedUrl)) {
             blocks.add(
               ContentBlock(
                 type: ContentBlockType.videoLink,
@@ -339,9 +385,7 @@ class HtmlContentParser {
         final imgSrc =
             _extractAttribute(raw, 'src') ?? _extractAttribute(raw, 'data-src');
         if (imgSrc != null && imgSrc.startsWith('http')) {
-          if (!blocks.any(
-            (b) => b.type == ContentBlockType.image && b.imageUrl == imgSrc,
-          )) {
+          if (seenImageUrls.add(imgSrc)) {
             blocks.add(
               ContentBlock(type: ContentBlockType.image, imageUrl: imgSrc),
             );
@@ -350,13 +394,10 @@ class HtmlContentParser {
 
         final text = stripHtml(raw);
         if (text.isNotEmpty) {
-          final ytMatch = RegExp(
-            r'https?://(?:www\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?v=|embed/|live/|v/)|youtu\.be/)[\w-]+',
-            caseSensitive: false,
-          ).firstMatch(text);
+          final ytMatch = _ytUrlRegex.firstMatch(text);
           if (ytMatch != null) {
             final ytUrl = ytMatch.group(0);
-            if (ytUrl != null && !blocks.any((b) => b.videoUrl == ytUrl)) {
+            if (ytUrl != null && seenVideoUrls.add(ytUrl)) {
               blocks.add(
                 ContentBlock(
                   type: ContentBlockType.videoLink,
@@ -389,7 +430,7 @@ class HtmlContentParser {
         (blockTextLength == 0 ||
             blockTextLength < fullStrippedText.length * 0.3)) {
       final paragraphs = fullStrippedText
-          .split(RegExp(r'\n\s*\n+'))
+          .split(_multilineNormalizeRegex)
           .map((p) => p.trim())
           .where((p) => p.isNotEmpty);
 
@@ -579,13 +620,9 @@ class HtmlContentParser {
 
   static List<RichTextSpanData> _parseInlineSpans(String rawHtml) {
     final spans = <RichTextSpanData>[];
-    final anchorRegex = RegExp(
-      r'<a\b[^>]*href=["\x27]([^"\x27]+)["\x27][^>]*>([\s\S]*?)</a>',
-      caseSensitive: false,
-    );
 
     var cursor = 0;
-    for (final match in anchorRegex.allMatches(rawHtml)) {
+    for (final match in _anchorRegex.allMatches(rawHtml)) {
       if (match.start > cursor) {
         final before = stripHtml(rawHtml.substring(cursor, match.start));
         if (before.isNotEmpty) {
@@ -625,25 +662,27 @@ class HtmlContentParser {
     return spans;
   }
 
+  static final Map<String, RegExp> _attrRegexCache = {};
+
   static String? _extractAttribute(String tag, String attr) {
-    final regex = RegExp(
-      '$attr\\s*=\\s*["\x27]([^"\x27]+)["\x27]',
-      caseSensitive: false,
+    final regex = _attrRegexCache.putIfAbsent(
+      attr,
+      () => RegExp(
+        '$attr\\s*=\\s*["\x27]([^"\x27]+)["\x27]',
+        caseSensitive: false,
+      ),
     );
     final m = regex.firstMatch(tag);
     return m != null ? decodeEntities(m.group(1) ?? '') : null;
   }
 
   static Color? _extractColor(String html) {
-    final hexMatch = RegExp(
-      r'color\s*:\s*#([0-9a-fA-F]{6})',
-      caseSensitive: false,
-    ).firstMatch(html);
+    final hexMatch = _colorHexRegex.firstMatch(html);
     if (hexMatch != null) {
       final value = int.tryParse('FF${hexMatch.group(1)}', radix: 16);
       if (value != null) return Color(value);
     }
-    if (RegExp(r'color\s*:\s*red\b', caseSensitive: false).hasMatch(html)) {
+    if (_colorRedRegex.hasMatch(html)) {
       return AppColors.headingRed;
     }
     return null;

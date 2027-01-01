@@ -35,7 +35,7 @@ class SmoothPostImage extends StatelessWidget {
     return Image.network(
       trimmed,
       fit: fit,
-      cacheWidth: cacheWidth,
+      cacheWidth: cacheWidth ?? 720,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => fallback,
@@ -85,6 +85,7 @@ class _SoftImagePlaceholder extends StatelessWidget {
           child: Image.network(
             kSiteLogoUrl,
             height: 54,
+            cacheHeight: 120,
             fit: BoxFit.contain,
             filterQuality: FilterQuality.high,
             isAntiAlias: true,
@@ -126,6 +127,7 @@ class _BookmarkCircleButton extends StatelessWidget {
         : (onDarkSurface ? Colors.white : palette.textMeta);
 
     return Material(
+      animationDuration: Duration.zero,
       color: bg,
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
@@ -242,6 +244,7 @@ class HomeSectionHeader extends StatelessWidget {
           ),
           if (onViewAll != null)
             Material(
+              animationDuration: Duration.zero,
               color: palette.primaryBrown.withValues(
                 alpha: palette.isDark ? 0.24 : 0.09,
               ),
@@ -487,6 +490,7 @@ class _HeroSlideCard extends StatelessWidget {
           ],
         ),
         child: Material(
+          animationDuration: Duration.zero,
           color: palette.maroonHeader,
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
@@ -620,6 +624,7 @@ class _FloatingCircleArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      animationDuration: Duration.zero,
       color: Colors.black.withValues(alpha: 0.42),
       shape: CircleBorder(
         side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
@@ -664,6 +669,7 @@ class HomeCategoryChipStrip extends StatelessWidget {
         itemBuilder: (context, index) {
           final cat = categories[index];
           return Material(
+            animationDuration: Duration.zero,
             color: palette.cardWhite,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
@@ -745,6 +751,7 @@ class ModernStoryCard extends StatelessWidget {
       child: Container(
         decoration: modernCardDecoration(palette, radius: 16),
         child: Material(
+          animationDuration: Duration.zero,
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
@@ -892,6 +899,7 @@ class EditorialListCard extends StatelessWidget {
       child: Container(
         decoration: modernCardDecoration(palette, radius: 14, elevated: false),
         child: Material(
+          animationDuration: Duration.zero,
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(14),
           clipBehavior: Clip.antiAlias,
@@ -1018,6 +1026,7 @@ class ModernOverlayCard extends StatelessWidget {
                 ],
         ),
         child: Material(
+          animationDuration: Duration.zero,
           color: palette.overlayPhBottom,
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
@@ -1117,15 +1126,56 @@ class ModernOverlayCard extends StatelessWidget {
 }
 
 /// One-shot smooth entrance animation for loaded home sections.
+/// Pass a shared [progress] animation to drive multiple sections from a single
+/// [AnimationController]. Once complete, removes the [Opacity] and [Transform]
+/// layers so scrolling incurs zero extra compositing overhead.
 class SmoothSectionReveal extends StatelessWidget {
-  const SmoothSectionReveal({super.key, required this.child, this.delayMs = 0});
+  const SmoothSectionReveal({
+    super.key,
+    required this.child,
+    this.delayMs = 0,
+    this.progress,
+  });
 
   final Widget child;
   final int delayMs;
+  final Animation<double>? progress;
+
+  static const int _revealDurationMs = 320;
+  static const int _sharedTotalMs = 500;
+
+  Widget _applyReveal(double t, Widget target) {
+    if (t >= 0.999) return target;
+    return Opacity(
+      opacity: t,
+      child: Transform.translate(
+        offset: Offset(0, (1 - t) * 14),
+        child: target,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final totalMs = 320 + delayMs;
+    final shared = progress;
+    if (shared != null) {
+      final begin = (delayMs / _sharedTotalMs).clamp(0.0, 0.65);
+      final end = ((delayMs + _revealDurationMs) / _sharedTotalMs).clamp(
+        begin + 0.1,
+        1.0,
+      );
+      final curve = Interval(begin, end, curve: Curves.easeOutCubic);
+      return AnimatedBuilder(
+        animation: shared,
+        builder: (context, child) {
+          final value = curve.transform(shared.value);
+          return _applyReveal(value, child!);
+        },
+        child: child,
+      );
+    }
+
+    final totalMs = _revealDurationMs + delayMs;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: Duration(milliseconds: totalMs),
@@ -1134,15 +1184,7 @@ class SmoothSectionReveal extends StatelessWidget {
         1.0,
         curve: Curves.easeOutCubic,
       ),
-      builder: (context, value, child) {
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, (1 - value) * 14),
-            child: child,
-          ),
-        );
-      },
+      builder: (context, value, child) => _applyReveal(value, child!),
       child: child,
     );
   }

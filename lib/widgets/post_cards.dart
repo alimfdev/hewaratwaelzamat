@@ -465,6 +465,7 @@ class OverlayPostCard extends StatelessWidget {
               Image.network(
                 post.featuredImageUrl!,
                 fit: BoxFit.cover,
+                cacheWidth: 720,
                 errorBuilder: (_, _, _) =>
                     Container(color: AppPalette.of(context).overlayPhFlat),
               )

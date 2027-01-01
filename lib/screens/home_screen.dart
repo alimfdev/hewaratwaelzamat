@@ -27,16 +27,19 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<bool> _showBackToTopNotifier = ValueNotifier<bool>(false);
+  late final AnimationController _sectionsRevealController;
+  bool _hasStartedSectionsReveal = false;
 
   late BlogRepository _activeRepo;
   bool _loading = true;
   bool _sectionsLoading = false;
   String? _errorMessage;
   bool _usingSampleFallback = false;
-  bool _showBackToTop = false;
   int _loadGeneration = 0;
 
   List<BlogCategory> _categories = const [];
@@ -49,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<BlogPost> _clarificationsPosts = const [];
   List<BlogPost> _hadithOverlayPosts = const [];
 
-  int _selectedVideoTab = 0;
+  final ValueNotifier<int> _selectedVideoTabNotifier = ValueNotifier<int>(0);
 
   static const _exitConfirmDuration = Duration(seconds: 2);
   Timer? _exitResetTimer;
@@ -84,6 +87,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _sectionsRevealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
     _activeRepo = widget.repository;
     _scrollController.addListener(_onScroll);
     _loadCacheThenFetchData();
@@ -118,6 +125,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _sectionsRevealController.dispose();
+    _showBackToTopNotifier.dispose();
+    _selectedVideoTabNotifier.dispose();
     _exitResetTimer?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
@@ -127,8 +137,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onScroll() {
     final shouldShow =
         _scrollController.hasClients && _scrollController.offset > 360;
-    if (shouldShow != _showBackToTop) {
-      setState(() => _showBackToTop = shouldShow);
+    if (shouldShow != _showBackToTopNotifier.value) {
+      _showBackToTopNotifier.value = shouldShow;
     }
   }
 
@@ -366,89 +376,100 @@ class _HomeScreenState extends State<HomeScreen> {
         if (didPop) return;
         _handleBackPress();
       },
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: palette.surfaceIvory,
-        onDrawerChanged: (isOpened) {
-          if (_isDrawerOpen != isOpened) {
-            setState(() => _isDrawerOpen = isOpened);
-          }
-        },
-        drawer: SiteDrawer(
-          categories: _categories,
-          onHomeTap: _scrollToTop,
-          onCategoryTap: _openCategory,
-          onSearchTap: _openSearch,
-          onFavoritesTap: _openFavorites,
-          onAboutTap: _openAbout,
-          onContactTap: _openContact,
-        ),
-        body: DrawerStateScope(
-          isDrawerOpen: _isDrawerOpen,
-          child: RefreshIndicator(
-            color: palette.accent,
-            backgroundColor: palette.cardWhite,
-            onRefresh: _loadHomeData,
-            child: CustomScrollView(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              slivers: [
-                _buildFloatingAppBar(context, palette, isWide),
-                if (_sectionsLoading && !_loading)
-                  const SliverToBoxAdapter(
-                    child: LinearProgressIndicator(
-                      minHeight: 2,
-                      backgroundColor: Colors.transparent,
+      child: ColoredBox(
+        color: palette.surfaceIvory,
+        child: Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: Colors.transparent,
+          onDrawerChanged: (isOpened) {
+            if (_isDrawerOpen != isOpened) {
+              setState(() => _isDrawerOpen = isOpened);
+            }
+          },
+          drawer: SiteDrawer(
+            categories: _categories,
+            onHomeTap: _scrollToTop,
+            onCategoryTap: _openCategory,
+            onSearchTap: _openSearch,
+            onFavoritesTap: _openFavorites,
+            onAboutTap: _openAbout,
+            onContactTap: _openContact,
+          ),
+          body: DrawerStateScope(
+            isDrawerOpen: _isDrawerOpen,
+            child: RefreshIndicator(
+              color: palette.accent,
+              backgroundColor: palette.cardWhite,
+              onRefresh: _loadHomeData,
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                slivers: [
+                  _buildFloatingAppBar(context, palette, isWide),
+                  if (_sectionsLoading && !_loading)
+                    const SliverToBoxAdapter(
+                      child: LinearProgressIndicator(
+                        minHeight: 2,
+                        backgroundColor: Colors.transparent,
+                      ),
                     ),
-                  ),
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1180),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          horizontalPad,
-                          14,
-                          horizontalPad,
-                          24,
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 280),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeIn,
-                          child: _buildBodyState(context, palette, isWide),
+                  SliverToBoxAdapter(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1180),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPad,
+                            14,
+                            horizontalPad,
+                            24,
+                          ),
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 280),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeIn,
+                            child: _buildBodyState(context, palette, isWide),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SliverToBoxAdapter(child: SiteFooter()),
-              ],
+                  const SliverToBoxAdapter(child: SiteFooter()),
+                ],
+              ),
             ),
           ),
-        ),
-        floatingActionButton: _showBackToTop
-            ? FloatingActionButton.small(
-                heroTag: null,
-                onPressed: _scrollToTop,
-                backgroundColor: palette.primaryBrown,
-                foregroundColor: Colors.white,
-                elevation: 3,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
-              )
-            : null,
-        bottomNavigationBar: AppBottomNavigationBar(
-          canPop: false,
-          selectedIndex: 0,
-          onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
-          onHomeTap: _scrollToTop,
-          onSearchTap: _openSearch,
-          onFavoritesTap: _openFavorites,
+          floatingActionButton: ValueListenableBuilder<bool>(
+            valueListenable: _showBackToTopNotifier,
+            builder: (context, showBackToTop, child) {
+              return showBackToTop
+                  ? FloatingActionButton.small(
+                      heroTag: null,
+                      onPressed: _scrollToTop,
+                      backgroundColor: palette.primaryBrown,
+                      foregroundColor: Colors.white,
+                      elevation: 3,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        size: 22,
+                      ),
+                    )
+                  : const SizedBox.shrink();
+            },
+          ),
+          bottomNavigationBar: AppBottomNavigationBar(
+            canPop: false,
+            selectedIndex: 0,
+            onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+            onHomeTap: _scrollToTop,
+            onSearchTap: _openSearch,
+            onFavoritesTap: _openFavorites,
+          ),
         ),
       ),
     );
@@ -568,6 +589,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    if (!_hasStartedSectionsReveal) {
+      _hasStartedSectionsReveal = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sectionsRevealController.forward();
+      });
+    }
+
     return Column(
       key: const ValueKey('content'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -633,6 +661,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         if (_heroPosts.isNotEmpty) ...[
           SmoothSectionReveal(
+            progress: _sectionsRevealController,
             child: HomeHeroCarousel(
               posts: _heroPosts,
               onPostTap: (post) => openPostDetail(
@@ -651,6 +680,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_categories.isNotEmpty) ...[
           SmoothSectionReveal(
             delayMs: 50,
+            progress: _sectionsRevealController,
             child: HomeCategoryChipStrip(
               categories: _categories.take(12).toList(),
               onCategoryTap: _openCategory,
@@ -663,6 +693,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (isWide)
           SmoothSectionReveal(
             delayMs: 90,
+            progress: _sectionsRevealController,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -702,6 +733,7 @@ class _HomeScreenState extends State<HomeScreen> {
         else ...[
           SmoothSectionReveal(
             delayMs: 80,
+            progress: _sectionsRevealController,
             child: _EditorialShowcaseSection(
               title: 'الحوار السني الشيعي',
               posts: _dialoguePosts.take(3).toList(),
@@ -718,6 +750,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 26),
           SmoothSectionReveal(
             delayMs: 120,
+            progress: _sectionsRevealController,
             child: _EditorialShowcaseSection(
               title: 'أخبار أهل السنة في العالم',
               posts: _newsPosts.take(3).toList(),
@@ -739,6 +772,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // Interactive modern segmented video & refutations section
         SmoothSectionReveal(
           delayMs: 140,
+          progress: _sectionsRevealController,
           child: _buildModernTabbedSection(context, palette, isWide),
         ),
 
@@ -748,6 +782,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_hadithOverlayPosts.isNotEmpty) ...[
           SmoothSectionReveal(
             delayMs: 160,
+            progress: _sectionsRevealController,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -825,6 +860,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_categories.isNotEmpty)
           SmoothSectionReveal(
             delayMs: 180,
+            progress: _sectionsRevealController,
             child: _buildCategoryDirectory(context, palette),
           ),
       ],
@@ -837,134 +873,171 @@ class _HomeScreenState extends State<HomeScreen> {
     bool isWide,
   ) {
     final tabTitles = const ['فيديو', 'رد الشيعة على الشيعة', 'شبهات وبيانها'];
-    final tabPosts = [
+    final allTabPosts = [
       _videoTabPosts,
       _shiaRefutesPosts,
       _clarificationsPosts,
-    ][_selectedVideoTab];
+    ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const HomeSectionHeader(
-          title: 'مختارات مرئية وعلمية',
-          // subtitle: 'تنقل بسرعة بين أهم السلاسل',
-        ),
-        const SizedBox(height: 12),
-        // Segmented pill tabs
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: palette.isDark
-                ? const Color(0xFF231D17)
-                : const Color(0xFFEEE8DC),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: List.generate(tabTitles.length, (i) {
-                final selected = i == _selectedVideoTab;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selectedVideoTab = i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? palette.primaryBrown
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: selected && !palette.isDark
-                            ? [
-                                BoxShadow(
-                                  color: palette.primaryBrown.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        tabTitles[i],
-                        style: AppTheme.headingStyle(
-                          palette,
-                          fontSize: 13,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                          color: selected
-                              ? Colors.white
-                              : palette.textSecondaryOrPrimary,
-                          height: 1.15,
+    return ValueListenableBuilder<int>(
+      valueListenable: _selectedVideoTabNotifier,
+      builder: (context, selectedVideoTab, _) {
+        final tabPosts = allTabPosts[selectedVideoTab];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const HomeSectionHeader(
+              title: 'مختارات مرئية وعلمية',
+              // subtitle: 'تنقل بسرعة بين أهم السلاسل',
+            ),
+            const SizedBox(height: 12),
+            // Segmented pill tabs
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: palette.isDark
+                    ? const Color(0xFF231D17)
+                    : const Color(0xFFEEE8DC),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: List.generate(tabTitles.length, (i) {
+                    final selected = i == selectedVideoTab;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: GestureDetector(
+                        onTap: () {
+                          if (_selectedVideoTabNotifier.value != i) {
+                            _selectedVideoTabNotifier.value = i;
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? palette.primaryBrown
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: selected && !palette.isDark
+                                ? [
+                                    BoxShadow(
+                                      color: palette.primaryBrown.withValues(
+                                        alpha: 0.25,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Text(
+                            tabTitles[i],
+                            style: AppTheme.headingStyle(
+                              palette,
+                              fontSize: 13,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: selected
+                                  ? Colors.white
+                                  : palette.textSecondaryOrPrimary,
+                              height: 1.15,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              }),
+                    );
+                  }),
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeIn,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.04),
-                end: Offset.zero,
-              ).animate(animation),
-              child: child,
-            ),
-          ),
-          child: KeyedSubtree(
-            key: ValueKey(_selectedVideoTab),
-            child: tabPosts.isEmpty
-                ? Container(
-                    padding: const EdgeInsets.symmetric(vertical: 28),
-                    decoration: modernCardDecoration(
-                      palette,
-                      radius: 16,
-                      elevated: false,
-                    ),
-                    child: Center(
-                      child: Text(
-                        'لا توجد منشورات في هذا التبويب حالياً.',
-                        style: AppTheme.metaStyle(palette, fontSize: 13),
-                      ),
-                    ),
-                  )
-                : isWide
-                ? LayoutBuilder(
-                    builder: (context, constraints) {
-                      const cols = 3;
-                      const spacing = 14.0;
-                      final itemWidth =
-                          (constraints.maxWidth - spacing * (cols - 1)) / cols;
-                      return Wrap(
-                        spacing: spacing,
-                        runSpacing: spacing,
-                        children: [
-                          for (final post in tabPosts.take(3))
-                            SizedBox(
-                              width: itemWidth,
+            const SizedBox(height: 14),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.04),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(selectedVideoTab),
+                child: tabPosts.isEmpty
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(vertical: 28),
+                        decoration: modernCardDecoration(
+                          palette,
+                          radius: 16,
+                          elevated: false,
+                        ),
+                        child: Center(
+                          child: Text(
+                            'لا توجد منشورات في هذا التبويب حالياً.',
+                            style: AppTheme.metaStyle(palette, fontSize: 13),
+                          ),
+                        ),
+                      )
+                    : isWide
+                    ? LayoutBuilder(
+                        builder: (context, constraints) {
+                          const cols = 3;
+                          const spacing = 14.0;
+                          final itemWidth =
+                              (constraints.maxWidth - spacing * (cols - 1)) /
+                              cols;
+                          return Wrap(
+                            spacing: spacing,
+                            runSpacing: spacing,
+                            children: [
+                              for (final post in tabPosts.take(3))
+                                SizedBox(
+                                  width: itemWidth,
+                                  child: ModernStoryCard(
+                                    post: post,
+                                    showExcerpt: false,
+                                    imageHeight: 160,
+                                    onTap: () => openPostDetail(
+                                      context,
+                                      repository: _activeRepo,
+                                      categories: _categories,
+                                      post: post,
+                                      siblingPosts: tabPosts,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      )
+                    : SizedBox(
+                        height: 274,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: tabPosts.take(4).length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 12),
+                          itemBuilder: (context, i) {
+                            final post = tabPosts[i];
+                            return SizedBox(
+                              width: 264,
                               child: ModernStoryCard(
                                 post: post,
                                 showExcerpt: false,
-                                imageHeight: 160,
+                                imageHeight: 144,
                                 onTap: () => openPostDetail(
                                   context,
                                   repository: _activeRepo,
@@ -973,41 +1046,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                   siblingPosts: tabPosts,
                                 ),
                               ),
-                            ),
-                        ],
-                      );
-                    },
-                  )
-                : SizedBox(
-                    height: 274,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: tabPosts.take(4).length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, i) {
-                        final post = tabPosts[i];
-                        return SizedBox(
-                          width: 264,
-                          child: ModernStoryCard(
-                            post: post,
-                            showExcerpt: false,
-                            imageHeight: 144,
-                            onTap: () => openPostDetail(
-                              context,
-                              repository: _activeRepo,
-                              categories: _categories,
-                              post: post,
-                              siblingPosts: tabPosts,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-          ),
-        ),
-      ],
+                            );
+                          },
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1030,6 +1077,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               for (final cat in _categories)
                 Material(
+                  animationDuration: Duration.zero,
                   color: palette.surfaceIvory,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,19 +11,26 @@ import '../utils/html_content_parser.dart';
 class FavoritesStore {
   static const String _key = 'favorite_posts_json_v1';
 
+  static const int _kBackgroundParseThresholdChars = 32768;
+
   static Future<List<BlogPost>> loadFavorites() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_key);
       if (raw == null || raw.isEmpty) return [];
 
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map((e) => postFromJson(e as Map<String, dynamic>))
-          .toList();
+      if (raw.length > _kBackgroundParseThresholdChars) {
+        return await compute(_decodeFavoritesJson, raw);
+      }
+      return _decodeFavoritesJson(raw);
     } catch (_) {
       return [];
     }
+  }
+
+  static List<BlogPost> _decodeFavoritesJson(String raw) {
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded.map((e) => postFromJson(e as Map<String, dynamic>)).toList();
   }
 
   static Future<void> saveFavorites(List<BlogPost> favorites) async {
@@ -155,6 +163,7 @@ class FavoritesNotifier extends ChangeNotifier {
   }
 
   Future<void> clearAllFavorites([BuildContext? ctx]) async {
+    if (_favorites.isEmpty) return;
     _favorites = const [];
     notifyListeners();
     await FavoritesStore.saveFavorites(const []);

@@ -112,6 +112,7 @@ class _SiteBrandEmblem extends StatelessWidget {
         Image.network(
           kSiteLogoUrl,
           height: compact ? 54 : 112,
+          cacheHeight: compact ? 120 : 240,
           fit: BoxFit.contain,
           filterQuality: FilterQuality.high,
           isAntiAlias: true,
@@ -259,6 +260,7 @@ class SiteNavBar extends StatelessWidget {
                       Image.network(
                         kSiteLogoUrl,
                         height: 36,
+                        cacheHeight: 100,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.high,
                         isAntiAlias: true,
@@ -467,6 +469,7 @@ class SiteDrawer extends StatelessWidget {
                         Image.network(
                           kSiteLogoUrl,
                           height: 42,
+                          cacheHeight: 100,
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
                           isAntiAlias: true,
@@ -997,6 +1000,7 @@ class _SocialChipButton extends StatelessWidget {
         : Icon(icon as IconData, color: Colors.white, size: 18);
 
     return Material(
+      animationDuration: Duration.zero,
       color: color,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),

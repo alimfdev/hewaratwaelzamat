@@ -236,7 +236,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   @override
   AppPalette lerp(ThemeExtension<AppPalette>? other, double t) {
-    if (other is! AppPalette) return this;
+    if (other is! AppPalette || identical(this, other)) return this;
+    if (t == 0.0) return this;
+    if (t == 1.0) return other;
     Color c(Color a, Color b) => Color.lerp(a, b, t)!;
     return AppPalette(
       isDark: t < 0.5 ? isDark : other.isDark,
@@ -353,9 +355,15 @@ class AppTheme {
     return Color.lerp(color, const Color(0xFFFFF1E1), 0.62) ?? color;
   }
 
-  static ThemeData buildTheme() => _build(AppPalette.light, Brightness.light);
+  static final ThemeData lightTheme = _build(
+    AppPalette.light,
+    Brightness.light,
+  );
+  static final ThemeData darkTheme = _build(AppPalette.dark, Brightness.dark);
 
-  static ThemeData buildDarkTheme() => _build(AppPalette.dark, Brightness.dark);
+  static ThemeData buildTheme() => lightTheme;
+
+  static ThemeData buildDarkTheme() => darkTheme;
 
   static ThemeData _build(AppPalette palette, Brightness brightness) {
     final colorScheme = ColorScheme.fromSeed(
@@ -403,8 +411,15 @@ class AppTheme {
           borderSide: BorderSide(color: palette.accent, width: 1.5),
         ),
       ),
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(animationDuration: Duration.zero),
+      ),
+      textButtonTheme: const TextButtonThemeData(
+        style: ButtonStyle(animationDuration: Duration.zero),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          animationDuration: Duration.zero,
           backgroundColor: palette.primaryBrown,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -416,6 +431,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          animationDuration: Duration.zero,
           foregroundColor: palette.accent,
           side: BorderSide(color: palette.accent.withValues(alpha: 0.45)),
           shape: RoundedRectangleBorder(

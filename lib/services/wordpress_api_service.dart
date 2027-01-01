@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 
 import '../models/blog_models.dart';
@@ -129,10 +130,7 @@ class WordPressApiService implements BlogRepository {
         int.tryParse(response.headers['x-wp-totalpages'] ?? '1') ?? 1;
     final totalPosts = int.tryParse(response.headers['x-wp-total'] ?? '0') ?? 0;
 
-    final decoded = jsonDecode(response.body) as List<dynamic>;
-    final posts = decoded
-        .map((e) => _parsePost(e as Map<String, dynamic>))
-        .toList();
+    final posts = await _decodePosts(response.body);
 
     return PagedPosts(
       posts: posts,
@@ -149,17 +147,14 @@ class WordPressApiService implements BlogRepository {
     required String searchQuery,
   }) async {
     final variants = ArabicSearchUtils.generateSearchVariants(searchQuery);
-    final seenIds = <int>{};
-    final allPosts = <BlogPost>[];
-    int maxTotalPages = 1;
-    int maxTotalPosts = 0;
+    final primaryQuery = variants.isNotEmpty ? variants.first : searchQuery;
 
-    final requests = variants.take(5).map((queryVariant) async {
+    Future<PagedPosts?> fetchSingleQuery(String query) async {
       final params = <String, String>{
         '_embed': '1',
         'page': '$page',
         'per_page': '$perPage',
-        'search': queryVariant,
+        'search': query,
       };
       if (categoryId != null) {
         params['categories'] = '$categoryId';
@@ -175,23 +170,62 @@ class WordPressApiService implements BlogRepository {
               int.tryParse(response.headers['x-wp-totalpages'] ?? '1') ?? 1;
           final total =
               int.tryParse(response.headers['x-wp-total'] ?? '0') ?? 0;
-          if (pages > maxTotalPages) maxTotalPages = pages;
-          if (total > maxTotalPosts) maxTotalPosts = total;
 
-          final decoded = jsonDecode(response.body) as List<dynamic>;
-          return decoded
-              .map((e) => _parsePost(e as Map<String, dynamic>))
-              .toList();
+          final posts = await _decodePosts(response.body);
+
+          return PagedPosts(
+            posts: posts,
+            totalPages: pages,
+            totalPosts: total,
+            currentPage: page,
+          );
         }
       } catch (_) {}
-      return <BlogPost>[];
-    });
+      return null;
+    }
 
-    final resultsList = await Future.wait(requests);
-    for (final postList in resultsList) {
-      for (final post in postList) {
-        if (seenIds.add(post.id)) {
-          allPosts.add(post);
+    // 1. Try primary search query first (1 network request)
+    final primaryResult = await fetchSingleQuery(primaryQuery);
+    if (primaryResult != null && primaryResult.posts.isNotEmpty) {
+      final posts = primaryResult.posts;
+      posts.sort((a, b) {
+        final scoreA = ArabicSearchUtils.scoreMatch(
+          a.title,
+          a.excerpt,
+          searchQuery,
+        );
+        final scoreB = ArabicSearchUtils.scoreMatch(
+          b.title,
+          b.excerpt,
+          searchQuery,
+        );
+        return scoreB.compareTo(scoreA);
+      });
+
+      return PagedPosts(
+        posts: posts,
+        totalPages: primaryResult.totalPages,
+        totalPosts: primaryResult.totalPosts,
+        currentPage: page,
+      );
+    }
+
+    // 2. Fallback: if primary search returns empty, try up to 2 alternative variants
+    final fallbackVariants = variants.skip(1).take(2);
+    final seenIds = <int>{};
+    final allPosts = <BlogPost>[];
+    int maxTotalPages = 1;
+    int maxTotalPosts = 0;
+
+    for (final variant in fallbackVariants) {
+      final res = await fetchSingleQuery(variant);
+      if (res != null) {
+        if (res.totalPages > maxTotalPages) maxTotalPages = res.totalPages;
+        if (res.totalPosts > maxTotalPosts) maxTotalPosts = res.totalPosts;
+        for (final p in res.posts) {
+          if (seenIds.add(p.id)) {
+            allPosts.add(p);
+          }
         }
       }
     }
@@ -210,21 +244,11 @@ class WordPressApiService implements BlogRepository {
       return scoreB.compareTo(scoreA);
     });
 
-    final matchedPosts = allPosts.where((p) {
-      final contentText = p.contentBlocks.map((b) => b.text).join(' ');
-      return ArabicSearchUtils.matches(p.title, searchQuery) ||
-          ArabicSearchUtils.matches(p.excerpt, searchQuery) ||
-          ArabicSearchUtils.matches(contentText, searchQuery) ||
-          p.tags.any((t) => ArabicSearchUtils.matches(t.name, searchQuery));
-    }).toList();
-
-    final finalPosts = matchedPosts.isNotEmpty ? matchedPosts : allPosts;
-
     return PagedPosts(
-      posts: finalPosts.take(perPage).toList(),
+      posts: allPosts.take(perPage).toList(),
       totalPages: maxTotalPages,
-      totalPosts: finalPosts.length > maxTotalPosts
-          ? finalPosts.length
+      totalPosts: allPosts.length > maxTotalPosts
+          ? allPosts.length
           : maxTotalPosts,
       currentPage: page,
     );
@@ -304,141 +328,152 @@ class WordPressApiService implements BlogRepository {
     throw WordPressApiException(message, statusCode: response.statusCode);
   }
 
-  BlogPost _parsePost(Map<String, dynamic> json) {
-    final titleObj = json['title'] as Map<String, dynamic>?;
-    final excerptObj = json['excerpt'] as Map<String, dynamic>?;
-    final contentObj = json['content'] as Map<String, dynamic>?;
-    final embedded = json['_embedded'] as Map<String, dynamic>?;
-
-    final rawTitle = (titleObj?['rendered'] as String?) ?? '';
-    final rawExcerpt = (excerptObj?['rendered'] as String?) ?? '';
-    final rawContent = (contentObj?['rendered'] as String?) ?? '';
-
-    String authorName = 'حوارات وإلزامات';
-    final authors = embedded?['author'] as List<dynamic>?;
-    if (authors != null && authors.isNotEmpty) {
-      final firstAuthor = authors.first as Map<String, dynamic>;
-      final name = firstAuthor['name'] as String?;
-      if (name != null && name.trim().isNotEmpty) {
-        authorName = normalizeAuthorName(
-          HtmlContentParser.decodeEntities(name),
-        );
-      }
-    }
-
-    String? featuredImageUrl;
-    String? featuredCaption;
-    final mediaList = embedded?['wp:featuredmedia'] as List<dynamic>?;
-    if (mediaList != null && mediaList.isNotEmpty) {
-      final media = mediaList.first as Map<String, dynamic>;
-      final mediaDetails = media['media_details'] as Map<String, dynamic>?;
-      final sizes = mediaDetails?['sizes'] as Map<String, dynamic>?;
-      final largeSize = sizes?['large'] as Map<String, dynamic>?;
-      final mediumLarge = sizes?['medium_large'] as Map<String, dynamic>?;
-      featuredImageUrl =
-          (largeSize?['source_url'] as String?) ??
-          (mediumLarge?['source_url'] as String?) ??
-          (media['source_url'] as String?);
-      final captionMap = media['caption'] as Map<String, dynamic>?;
-      final captionRendered = captionMap?['rendered'] as String?;
-      if (captionRendered != null && captionRendered.isNotEmpty) {
-        final clean = HtmlContentParser.stripHtml(captionRendered);
-        if (clean.isNotEmpty) featuredCaption = clean;
-      }
-    }
-
-    final categories = <BlogCategory>[];
-    final tags = <BlogTag>[];
-    final terms = embedded?['wp:term'] as List<dynamic>?;
-    if (terms != null) {
-      for (final group in terms) {
-        if (group is! List<dynamic>) continue;
-        for (final item in group) {
-          if (item is! Map<String, dynamic>) continue;
-          final taxonomy = item['taxonomy'] as String?;
-          if (taxonomy == 'category') {
-            categories.add(BlogCategory.fromJson(item));
-          } else if (taxonomy == 'post_tag') {
-            tags.add(BlogTag.fromJson(item));
-          }
-        }
-      }
-    }
-
-    final categoryIds = ((json['categories'] as List<dynamic>?) ?? const [])
-        .map((e) => (e as num).toInt())
-        .toList();
-
-    final replies = embedded?['replies'] as List<dynamic>?;
-    var commentCount = 0;
-    if (replies != null && replies.isNotEmpty && replies.first is List) {
-      commentCount = (replies.first as List).length;
-    }
-
-    final format = (json['format'] as String?) ?? 'standard';
-    final rawJsonString = json.toString();
-    final videoIdFromRawJson = HtmlContentParser.extractYoutubeVideoId(
-      rawJsonString,
-    );
-
-    var contentBlocks = HtmlContentParser.parseContentBlocks(rawContent);
-
-    if (videoIdFromRawJson != null &&
-        videoIdFromRawJson.isNotEmpty &&
-        !contentBlocks.any(
-          (b) =>
-              b.videoUrl != null &&
-              HtmlContentParser.extractYoutubeVideoId(b.videoUrl) ==
-                  videoIdFromRawJson,
-        )) {
-      final videoUrl = 'https://www.youtube.com/watch?v=$videoIdFromRawJson';
-      contentBlocks = [
-        ContentBlock(
-          type: ContentBlockType.videoLink,
-          text: 'تشغيل الفيديو المرتبط بالمقال',
-          videoUrl: videoUrl,
-        ),
-        ...contentBlocks,
-      ];
-    }
-
-    final isVideo =
-        format == 'video' ||
-        (videoIdFromRawJson != null && videoIdFromRawJson.isNotEmpty) ||
-        categories.any(
-          (c) =>
-              c.name.contains('فيديو') ||
-              c.name.contains('مرئيات') ||
-              c.name.contains('قناة'),
-        );
-
-    return BlogPost(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      title: HtmlContentParser.stripHtml(rawTitle),
-      excerpt: HtmlContentParser.stripHtml(rawExcerpt),
-      contentHtml: rawContent,
-      contentBlocks: contentBlocks,
-      date:
-          DateTime.tryParse((json['date'] as String?) ?? '') ?? DateTime.now(),
-      modified:
-          DateTime.tryParse((json['modified'] as String?) ?? '') ??
-          DateTime.now(),
-      authorName: authorName,
-      link: (json['link'] as String?) ?? 'https://7ewaratwelzamat.com/',
-      featuredImageUrl: featuredImageUrl,
-      featuredCaption: featuredCaption,
-      categoryIds: categoryIds,
-      categories: categories,
-      tags: tags,
-      commentCount: commentCount,
-      isVideo: isVideo,
-    );
-  }
-
   @override
   void dispose() {
     _client.close();
   }
+}
+
+const int _kBackgroundParseThresholdChars = 32768;
+
+Future<List<BlogPost>> _decodePosts(String responseBody) {
+  if (responseBody.length > _kBackgroundParseThresholdChars) {
+    return compute(_parsePostsJson, responseBody);
+  }
+  return Future.value(_parsePostsJson(responseBody));
+}
+
+List<BlogPost> _parsePostsJson(String responseBody) {
+  final decoded = jsonDecode(responseBody) as List<dynamic>;
+  return decoded.map((e) => _parsePostJson(e as Map<String, dynamic>)).toList();
+}
+
+BlogPost _parsePostJson(Map<String, dynamic> json) {
+  final titleObj = json['title'] as Map<String, dynamic>?;
+  final excerptObj = json['excerpt'] as Map<String, dynamic>?;
+  final contentObj = json['content'] as Map<String, dynamic>?;
+  final embedded = json['_embedded'] as Map<String, dynamic>?;
+
+  final rawTitle = (titleObj?['rendered'] as String?) ?? '';
+  final rawExcerpt = (excerptObj?['rendered'] as String?) ?? '';
+  final rawContent = (contentObj?['rendered'] as String?) ?? '';
+
+  String authorName = 'حوارات وإلزامات';
+  final authors = embedded?['author'] as List<dynamic>?;
+  if (authors != null && authors.isNotEmpty) {
+    final firstAuthor = authors.first as Map<String, dynamic>;
+    final name = firstAuthor['name'] as String?;
+    if (name != null && name.trim().isNotEmpty) {
+      authorName = normalizeAuthorName(HtmlContentParser.decodeEntities(name));
+    }
+  }
+
+  String? featuredImageUrl;
+  String? featuredCaption;
+  final mediaList = embedded?['wp:featuredmedia'] as List<dynamic>?;
+  if (mediaList != null && mediaList.isNotEmpty) {
+    final media = mediaList.first as Map<String, dynamic>;
+    final mediaDetails = media['media_details'] as Map<String, dynamic>?;
+    final sizes = mediaDetails?['sizes'] as Map<String, dynamic>?;
+    final largeSize = sizes?['large'] as Map<String, dynamic>?;
+    final mediumLarge = sizes?['medium_large'] as Map<String, dynamic>?;
+    featuredImageUrl =
+        (largeSize?['source_url'] as String?) ??
+        (mediumLarge?['source_url'] as String?) ??
+        (media['source_url'] as String?);
+    final captionMap = media['caption'] as Map<String, dynamic>?;
+    final captionRendered = captionMap?['rendered'] as String?;
+    if (captionRendered != null && captionRendered.isNotEmpty) {
+      final clean = HtmlContentParser.stripHtml(captionRendered);
+      if (clean.isNotEmpty) featuredCaption = clean;
+    }
+  }
+
+  final categories = <BlogCategory>[];
+  final tags = <BlogTag>[];
+  final terms = embedded?['wp:term'] as List<dynamic>?;
+  if (terms != null) {
+    for (final group in terms) {
+      if (group is! List<dynamic>) continue;
+      for (final item in group) {
+        if (item is! Map<String, dynamic>) continue;
+        final taxonomy = item['taxonomy'] as String?;
+        if (taxonomy == 'category') {
+          categories.add(BlogCategory.fromJson(item));
+        } else if (taxonomy == 'post_tag') {
+          tags.add(BlogTag.fromJson(item));
+        }
+      }
+    }
+  }
+
+  final categoryIds = ((json['categories'] as List<dynamic>?) ?? const [])
+      .map((e) => (e as num).toInt())
+      .toList();
+
+  final replies = embedded?['replies'] as List<dynamic>?;
+  var commentCount = 0;
+  if (replies != null && replies.isNotEmpty && replies.first is List) {
+    commentCount = (replies.first as List).length;
+  }
+
+  final format = (json['format'] as String?) ?? 'standard';
+  final videoIdFromRawJson =
+      HtmlContentParser.extractYoutubeVideoId(rawContent) ??
+      HtmlContentParser.extractYoutubeVideoId(rawExcerpt) ??
+      HtmlContentParser.extractYoutubeVideoId(json['link'] as String?);
+
+  var contentBlocks = HtmlContentParser.parseContentBlocks(rawContent);
+
+  if (videoIdFromRawJson != null &&
+      videoIdFromRawJson.isNotEmpty &&
+      !contentBlocks.any(
+        (b) =>
+            b.videoUrl != null &&
+            HtmlContentParser.extractYoutubeVideoId(b.videoUrl) ==
+                videoIdFromRawJson,
+      )) {
+    final videoUrl = 'https://www.youtube.com/watch?v=$videoIdFromRawJson';
+    contentBlocks = [
+      ContentBlock(
+        type: ContentBlockType.videoLink,
+        text: 'تشغيل الفيديو المرتبط بالمقال',
+        videoUrl: videoUrl,
+      ),
+      ...contentBlocks,
+    ];
+  }
+
+  final isVideo =
+      format == 'video' ||
+      (videoIdFromRawJson != null && videoIdFromRawJson.isNotEmpty) ||
+      categories.any(
+        (c) =>
+            c.name.contains('فيديو') ||
+            c.name.contains('مرئيات') ||
+            c.name.contains('قناة'),
+      );
+
+  return BlogPost(
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    title: HtmlContentParser.stripHtml(rawTitle),
+    excerpt: HtmlContentParser.stripHtml(rawExcerpt),
+    contentHtml: rawContent,
+    contentBlocks: contentBlocks,
+    date: DateTime.tryParse((json['date'] as String?) ?? '') ?? DateTime.now(),
+    modified:
+        DateTime.tryParse((json['modified'] as String?) ?? '') ??
+        DateTime.now(),
+    authorName: authorName,
+    link: (json['link'] as String?) ?? 'https://7ewaratwelzamat.com/',
+    featuredImageUrl: featuredImageUrl,
+    featuredCaption: featuredCaption,
+    categoryIds: categoryIds,
+    categories: categories,
+    tags: tags,
+    commentCount: commentCount,
+    isVideo: isVideo,
+  );
 }
 
 /// Offline / test sample data modeled directly on 7ewaratwelzamat.com's structure.

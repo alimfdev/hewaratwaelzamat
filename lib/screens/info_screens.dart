@@ -71,6 +71,7 @@ class AboutScreen extends StatelessWidget {
                 Image.network(
                   kSiteLogoUrl,
                   height: 74,
+                  cacheHeight: 160,
                   fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => Icon(
                     Icons.auto_stories_rounded,

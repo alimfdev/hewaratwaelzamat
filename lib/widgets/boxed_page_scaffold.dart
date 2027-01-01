@@ -18,7 +18,9 @@ class BoxedPageScaffold extends StatefulWidget {
     super.key,
     required this.repository,
     required this.categories,
-    required this.body,
+    this.body,
+    this.bodySlivers,
+    this.enableSelectionArea = false,
     this.title,
     this.activeCategoryId,
     this.onRefresh,
@@ -27,11 +29,13 @@ class BoxedPageScaffold extends StatefulWidget {
     this.showSearchAction = true,
     this.showFavoritesAction = true,
     this.extraActions = const [],
-  });
+  }) : assert(body != null || bodySlivers != null);
 
   final BlogRepository repository;
   final List<BlogCategory> categories;
-  final Widget body;
+  final Widget? body;
+  final List<Widget>? bodySlivers;
+  final bool enableSelectionArea;
   final String? title;
   final int? activeCategoryId;
   final Future<void> Function()? onRefresh;
@@ -48,7 +52,7 @@ class BoxedPageScaffold extends StatefulWidget {
 class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
-  bool _showBackToTop = false;
+  final ValueNotifier<bool> _showBackToTopNotifier = ValueNotifier<bool>(false);
   bool _isDrawerOpen = false;
 
   @override
@@ -59,6 +63,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
 
   @override
   void dispose() {
+    _showBackToTopNotifier.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -67,8 +72,8 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
   void _onScroll() {
     final shouldShow =
         _scrollController.hasClients && _scrollController.offset > 360;
-    if (shouldShow != _showBackToTop) {
-      setState(() => _showBackToTop = shouldShow);
+    if (shouldShow != _showBackToTopNotifier.value) {
+      _showBackToTopNotifier.value = shouldShow;
     }
   }
 
@@ -226,22 +231,36 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
             // const SizedBox(width: 2),
           ],
         ),
-        SliverToBoxAdapter(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: widget.maxContentWidth),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
+        if (widget.bodySlivers != null) ...[
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          for (final sliver in widget.bodySlivers!)
+            SliverPadding(
+              padding: EdgeInsets.symmetric(
+                horizontal: ((width - widget.maxContentWidth) / 2).clamp(
                   horizontalPad,
-                  16,
-                  horizontalPad,
-                  28,
+                  double.infinity,
                 ),
-                child: widget.body,
+              ),
+              sliver: sliver,
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 28)),
+        ] else
+          SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: widget.maxContentWidth),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    16,
+                    horizontalPad,
+                    28,
+                  ),
+                  child: widget.body,
+                ),
               ),
             ),
           ),
-        ),
         const SliverFillRemaining(
           hasScrollBody: false,
           child: Align(alignment: Alignment.bottomCenter, child: SiteFooter()),
@@ -249,55 +268,70 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
       ],
     );
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: palette.surfaceIvory,
-      onDrawerChanged: (isOpened) {
-        if (_isDrawerOpen != isOpened) {
-          setState(() => _isDrawerOpen = isOpened);
-        }
-        widget.onDrawerChanged?.call(isOpened);
-      },
-      drawer: SiteDrawer(
-        categories: widget.categories,
-        onHomeTap: _navigateHome,
-        onCategoryTap: _openCategory,
-        onSearchTap: _openSearch,
-        onFavoritesTap: _openFavorites,
-        onAboutTap: _openAbout,
-        onContactTap: _openContact,
-      ),
-      body: DrawerStateScope(
-        isDrawerOpen: _isDrawerOpen,
-        child: widget.onRefresh != null
-            ? RefreshIndicator(
-                color: palette.accent,
-                backgroundColor: palette.cardWhite,
-                onRefresh: widget.onRefresh!,
-                child: scrollView,
-              )
-            : scrollView,
-      ),
-      floatingActionButton: _showBackToTop
-          ? FloatingActionButton.small(
-              heroTag: null,
-              onPressed: _scrollToTop,
-              backgroundColor: palette.primaryBrown,
-              foregroundColor: Colors.white,
-              elevation: 3,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
-            )
-          : null,
-      bottomNavigationBar: AppBottomNavigationBar(
-        canPop: canPop,
-        onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
-        onHomeTap: _navigateHome,
-        onSearchTap: widget.showSearchAction ? _openSearch : null,
-        onFavoritesTap: widget.showFavoritesAction ? _openFavorites : null,
-        onBackTap: () => Navigator.of(context).maybePop(),
+    final bodyContent = widget.enableSelectionArea
+        ? SelectionArea(child: scrollView)
+        : scrollView;
+
+    return ColoredBox(
+      color: palette.surfaceIvory,
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: Colors.transparent,
+        onDrawerChanged: (isOpened) {
+          if (_isDrawerOpen != isOpened) {
+            setState(() => _isDrawerOpen = isOpened);
+          }
+          widget.onDrawerChanged?.call(isOpened);
+        },
+        drawer: SiteDrawer(
+          categories: widget.categories,
+          onHomeTap: _navigateHome,
+          onCategoryTap: _openCategory,
+          onSearchTap: _openSearch,
+          onFavoritesTap: _openFavorites,
+          onAboutTap: _openAbout,
+          onContactTap: _openContact,
+        ),
+        body: DrawerStateScope(
+          isDrawerOpen: _isDrawerOpen,
+          child: widget.onRefresh != null
+              ? RefreshIndicator(
+                  color: palette.accent,
+                  backgroundColor: palette.cardWhite,
+                  onRefresh: widget.onRefresh!,
+                  child: bodyContent,
+                )
+              : bodyContent,
+        ),
+        floatingActionButton: ValueListenableBuilder<bool>(
+          valueListenable: _showBackToTopNotifier,
+          builder: (context, showBackToTop, child) {
+            return showBackToTop
+                ? FloatingActionButton.small(
+                    heroTag: null,
+                    onPressed: _scrollToTop,
+                    backgroundColor: palette.primaryBrown,
+                    foregroundColor: Colors.white,
+                    elevation: 3,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.keyboard_arrow_up_rounded,
+                      size: 22,
+                    ),
+                  )
+                : const SizedBox.shrink();
+          },
+        ),
+        bottomNavigationBar: AppBottomNavigationBar(
+          canPop: canPop,
+          onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+          onHomeTap: _navigateHome,
+          onSearchTap: widget.showSearchAction ? _openSearch : null,
+          onFavoritesTap: widget.showFavoritesAction ? _openFavorites : null,
+          onBackTap: () => Navigator.of(context).maybePop(),
+        ),
       ),
     );
   }

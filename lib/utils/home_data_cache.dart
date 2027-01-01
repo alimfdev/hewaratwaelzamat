@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/blog_models.dart';
@@ -10,6 +11,7 @@ import 'html_content_parser.dart';
 class HomeDataCache {
   static const String _kPostsCacheKey = 'home_cached_posts_v1';
   static const String _kCategoriesCacheKey = 'home_cached_categories_v1';
+  static const int _kBackgroundParseThresholdChars = 32768;
 
   static List<BlogPost>? _memoryPostsCache;
   static List<BlogCategory>? _memoryCategoriesCache;
@@ -23,15 +25,21 @@ class HomeDataCache {
       final prefs = await SharedPreferences.getInstance();
       final jsonString = prefs.getString(_kPostsCacheKey);
       if (jsonString != null && jsonString.isNotEmpty) {
-        final decoded = jsonDecode(jsonString) as List<dynamic>;
-        final posts = decoded
-            .map((e) => _parsePostFromCache(e as Map<String, dynamic>))
-            .toList();
+        final posts = jsonString.length > _kBackgroundParseThresholdChars
+            ? await compute(_decodeCachedPostsJson, jsonString)
+            : _decodeCachedPostsJson(jsonString);
         _memoryPostsCache = posts;
         return posts;
       }
     } catch (_) {}
     return null;
+  }
+
+  static List<BlogPost> _decodeCachedPostsJson(String jsonString) {
+    final decoded = jsonDecode(jsonString) as List<dynamic>;
+    return decoded
+        .map((e) => _parsePostFromCache(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// Loads cached categories instantly from memory or SharedPreferences.
@@ -65,8 +73,6 @@ class HomeDataCache {
       final prefs = await SharedPreferences.getInstance();
 
       final postsRaw = posts.take(10).map((p) => _serializePost(p)).toList();
-      await prefs.setString(_kPostsCacheKey, jsonEncode(postsRaw));
-
       final catsRaw = categories
           .map(
             (c) => {
@@ -80,16 +86,19 @@ class HomeDataCache {
             },
           )
           .toList();
-      await prefs.setString(_kCategoriesCacheKey, jsonEncode(catsRaw));
+      await Future.wait([
+        prefs.setString(_kPostsCacheKey, jsonEncode(postsRaw)),
+        prefs.setString(_kCategoriesCacheKey, jsonEncode(catsRaw)),
+      ]);
     } catch (_) {}
   }
 
   static Map<String, dynamic> _serializePost(BlogPost p) {
     return {
       'id': p.id,
-      'title': {'rendered': p.title},
-      'excerpt': {'rendered': p.excerpt},
-      'content': {'rendered': p.contentHtml},
+      'title': p.title,
+      'excerpt': p.excerpt,
+      'content': p.contentHtml,
       'date': p.date.toIso8601String(),
       'modified': p.modified.toIso8601String(),
       'link': p.link,
@@ -103,21 +112,10 @@ class HomeDataCache {
           'wp:featuredmedia': [
             {
               'source_url': p.featuredImageUrl,
-              'caption': {'rendered': p.featuredCaption ?? ''},
+              if (p.featuredCaption != null && p.featuredCaption!.isNotEmpty)
+                'caption': {'rendered': p.featuredCaption},
             },
           ],
-        'wp:term': [
-          p.categories
-              .map(
-                (c) => {
-                  'id': c.id,
-                  'name': c.name,
-                  'slug': c.slug,
-                  'taxonomy': 'category',
-                },
-              )
-              .toList(),
-        ],
       },
     };
   }

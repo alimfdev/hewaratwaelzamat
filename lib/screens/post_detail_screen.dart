@@ -48,10 +48,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   List<BlogPost> _relatedPosts = const [];
   bool _submittingComment = false;
   String? _resolvedVideoUrl;
+  String? _cachedMainVideoId;
+  String? _cachedPostVideoId;
+  bool _hasValidContentBlocks = false;
+  String _cachedFallbackBodyText = '';
+  String _cachedFormattedModifiedDate = '';
 
   @override
   void initState() {
     super.initState();
+    _precomputePostFields();
     _loadExtras();
     // Defer video resolution until after route transition animation finishes smoothly
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -63,38 +69,77 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
   }
 
+  void _precomputePostFields() {
+    final post = widget.post;
+    _cachedMainVideoId = HtmlContentParser.extractYoutubeVideoId(
+      post.contentHtml,
+    );
+    _cachedPostVideoId = _computeVideoIdForPost(post);
+    _hasValidContentBlocks = post.contentBlocks.any(
+      (b) =>
+          b.text.trim().isNotEmpty ||
+          b.imageUrl != null ||
+          b.pdfUrl != null ||
+          b.videoUrl != null,
+    );
+    _cachedFallbackBodyText = (!_hasValidContentBlocks && post.excerpt.isEmpty)
+        ? HtmlContentParser.stripHtml(post.contentHtml)
+        : '';
+    _cachedFormattedModifiedDate = HtmlContentParser.formatArabicDate(
+      post.modified,
+    );
+  }
+
   Future<void> _resolveVideoUrlIfNeeded() async {
     // 1. Check contentBlocks first
     for (final block in widget.post.contentBlocks) {
       if (block.videoUrl != null &&
           block.videoUrl!.trim().isNotEmpty &&
           HtmlContentParser.extractYoutubeVideoId(block.videoUrl) != null) {
-        if (mounted) setState(() => _resolvedVideoUrl = block.videoUrl);
+        final id = HtmlContentParser.extractYoutubeVideoId(block.videoUrl);
+        if (mounted &&
+            (_resolvedVideoUrl != block.videoUrl || _cachedPostVideoId != id)) {
+          setState(() {
+            _resolvedVideoUrl = block.videoUrl;
+            _cachedPostVideoId = id;
+            _cachedMainVideoId = id;
+          });
+        }
         return;
       }
     }
 
-    // 2. Extract from contentHtml or excerpt using extractYoutubeVideoId
+    // 2. Extract from contentHtml, excerpt, link, or known video mapping
     final videoId =
         HtmlContentParser.extractYoutubeVideoId(widget.post.contentHtml) ??
-        HtmlContentParser.extractYoutubeVideoId(widget.post.excerpt);
+        HtmlContentParser.extractYoutubeVideoId(widget.post.excerpt) ??
+        HtmlContentParser.extractYoutubeVideoId(widget.post.link) ??
+        HtmlContentParser.knownVideoIds[widget.post.title.trim()];
     if (videoId != null && videoId.isNotEmpty) {
       if (mounted) {
-        setState(
-          () => _resolvedVideoUrl = 'https://www.youtube.com/watch?v=$videoId',
-        );
+        final url = 'https://www.youtube.com/watch?v=$videoId';
+        if (_resolvedVideoUrl != url || _cachedPostVideoId != videoId) {
+          setState(() {
+            _resolvedVideoUrl = url;
+            _cachedPostVideoId = videoId;
+            _cachedMainVideoId = videoId;
+          });
+        }
       }
       return;
     }
 
-    // 3. Fallback: Fetch single post JSON from WordPress REST API (has CORS enabled)
+    // 3. Only hit the single-post API fallback for video posts (or posts loaded
+    //    without HTML body) when backed by the live WordPress repository.
+    final repo = widget.repository;
+    if (repo is! WordPressApiService ||
+        (!widget.post.isVideo && widget.post.contentHtml.trim().isNotEmpty)) {
+      return;
+    }
+
     try {
       final response = await http
-          .get(
-            Uri.parse(
-              'https://7ewaratwelzamat.com/wp-json/wp/v2/posts/${widget.post.id}',
-            ),
-          )
+          .get(Uri.parse('${repo.baseUrl}/posts/${widget.post.id}'))
           .timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
@@ -102,10 +147,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           response.body,
         );
         if (fetchedId != null && fetchedId.isNotEmpty && mounted) {
-          setState(
-            () => _resolvedVideoUrl =
-                'https://www.youtube.com/watch?v=$fetchedId',
-          );
+          setState(() {
+            _resolvedVideoUrl = 'https://www.youtube.com/watch?v=$fetchedId';
+            _cachedPostVideoId = fetchedId;
+            _cachedMainVideoId = fetchedId;
+          });
         }
       }
     } catch (_) {
@@ -154,15 +200,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         .showSnackBar(const SnackBar(content: Text('تم نسخ رابط المقال')));
   }
 
-  String? _extractYoutubeUrl(String html) {
-    final videoId = HtmlContentParser.extractYoutubeVideoId(html);
-    if (videoId != null && videoId.isNotEmpty) {
-      return 'https://www.youtube.com/watch?v=$videoId';
-    }
-    return null;
-  }
-
-  String? _resolveVideoIdForPost(BlogPost post) {
+  String? _computeVideoIdForPost(BlogPost post) {
     var id = HtmlContentParser.extractYoutubeVideoId(_resolvedVideoUrl);
     if (id != null && id.isNotEmpty) return id;
 
@@ -171,7 +209,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (id != null && id.isNotEmpty) return id;
     }
 
-    id = HtmlContentParser.extractYoutubeVideoId(post.contentHtml);
+    id = _cachedMainVideoId;
     if (id != null && id.isNotEmpty) return id;
 
     id = HtmlContentParser.extractYoutubeVideoId(post.excerpt);
@@ -372,690 +410,686 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             orElse: () => null,
           );
 
-    return PopScope(
-      canPop: true,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop && mounted) {
-          setState(() {
-            _resolvedVideoUrl = null;
-          });
-        }
-      },
-      child: BoxedPageScaffold(
-        repository: widget.repository,
-        categories: widget.categories,
-        title: primaryCategory?.name ?? 'قراءة المقال',
-        activeCategoryId: post.primaryCategoryId,
-        maxContentWidth: 880,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Main Article Card
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: modernCardDecoration(
-                AppPalette.of(context),
-                radius: 20,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (post.featuredImageUrl != null &&
-                      post.featuredImageUrl!.isNotEmpty) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: SmoothPostImage(
-                          url: post.featuredImageUrl,
-                          cacheWidth: 1080,
-                        ),
-                      ),
-                    ),
-                    if (post.featuredCaption != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        post.featuredCaption!,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.metaStyle(
-                          AppPalette.of(context),
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                  ],
+    final palette = AppPalette.of(context);
+    final favScope = FavoritesScope.of(context);
+    final isFav = favScope.isFavorite(post.id);
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final bodyCount = _hasValidContentBlocks
+        ? post.contentBlocks.length
+        : (post.excerpt.isNotEmpty || _cachedFallbackBodyText.isNotEmpty
+              ? 1
+              : 0);
+    final totalCardItems = 1 + bodyCount + 1;
+
+    return BoxedPageScaffold(
+      repository: widget.repository,
+      categories: widget.categories,
+      title: primaryCategory?.name ?? 'قراءة المقال',
+      activeCategoryId: post.primaryCategoryId,
+      maxContentWidth: 880,
+      enableSelectionArea: true,
+      bodySlivers: [
+        // Main Article Card (lazily builds blocks & loads images only as scrolled into view)
+        DecoratedSliver(
+          decoration: modernCardDecoration(palette, radius: 20),
+          sliver: SliverPadding(
+            padding: const EdgeInsets.all(18),
+            sliver: SliverList.builder(
+              addAutomaticKeepAlives: false,
+              itemCount: totalCardItems,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Material(
-                        color: AppPalette.of(context).goldAccent
-                            .withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(20),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: primaryCategory == null
-                              ? null
-                              : () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => CategoryArchiveScreen(
-                                      repository: widget.repository,
-                                      categories: widget.categories,
-                                      category: primaryCategory,
-                                    ),
-                                  ),
-                                ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 5,
-                            ),
-                            child: Text(
-                              post.primaryCategoryName,
-                              style: AppTheme.headingStyle(
-                                AppPalette.of(context),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF2B1606),
-                                height: 1.15,
-                              ),
+                      if (post.featuredImageUrl != null &&
+                          post.featuredImageUrl!.isNotEmpty) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: SmoothPostImage(
+                              url: post.featuredImageUrl,
+                              cacheWidth: 1080,
                             ),
                           ),
                         ),
-                      ),
-                      Material(
-                        color: AppPalette.of(context).surfaceIvory,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: IconButton(
-                          tooltip:
-                              FavoritesScope.of(context).isFavorite(post.id)
-                              ? 'إزالة من المفضلة'
-                              : 'حفظ في المفضلة',
-                          onPressed: () =>
-                              FavoritesScope.of(context)
-                                  .toggleFavorite(post, context),
-                          icon: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            transitionBuilder: (child, anim) =>
-                                ScaleTransition(scale: anim, child: child),
-                            child: Icon(
-                              FavoritesScope.of(context).isFavorite(post.id)
-                                  ? Icons.bookmark_rounded
-                                  : Icons.bookmark_outline_rounded,
-                              key: ValueKey(
-                                FavoritesScope.of(context).isFavorite(post.id),
-                              ),
-                              color:
-                                  FavoritesScope.of(context).isFavorite(post.id)
-                                  ? AppPalette.of(context).accent
-                                  : AppPalette.of(context).textMeta,
-                              size: 22,
-                            ),
+                        if (post.featuredCaption != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            post.featuredCaption!,
+                            textAlign: TextAlign.center,
+                            style: AppTheme.metaStyle(palette, fontSize: 12.5),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  SelectableText(
-                    post.title,
-                    style: AppTheme.headingStyle(
-                      AppPalette.of(context),
-                      fontSize: 23,
-                      color: AppPalette.of(context).textPrimary,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 13,
-                        backgroundColor: AppPalette.of(context).placeholderBg,
-                        child: Icon(
-                          Icons.person,
-                          size: 16,
-                          color: AppPalette.of(context).textMeta,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'بواسطة ${post.authorName}  —  آخر تحديث ${HtmlContentParser.formatArabicDate(post.modified)}',
-                          style: AppTheme.metaStyle(
-                            AppPalette.of(context),
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // const SizedBox(height: 14),
-                  // _ShareBar(
-                  //   post: post,
-                  //   commentCount: _comments.isNotEmpty
-                  //       ? _comments.length
-                  //       : post.commentCount,
-                  //   onShareTap: _sharePost,
-                  //   onCopyLink: _copyPostLink,
-                  //   onOpenBrowser: () => launchExternalUrl(context, post.link),
-                  // ),
-                  // const Divider(height: 28),
-
-                  // Inline YouTube video player for video posts
-                  if (_resolveVideoIdForPost(post) != null) ...[
-                    AppYoutubePlayer(
-                      videoUrl:
-                          'https://www.youtube.com/watch?v=${_resolveVideoIdForPost(post)}',
-                      title: post.title,
-                    ),
-                  ],
-
-                  // Native Article Body
-                  if (post.contentBlocks.any(
-                    (b) =>
-                        b.text.trim().isNotEmpty ||
-                        b.imageUrl != null ||
-                        b.pdfUrl != null ||
-                        b.videoUrl != null,
-                  ))
-                    for (final block in post.contentBlocks)
-                      _ArticleBlockWidget(
-                        block: block,
-                        mainVideoUrl:
-                            _resolvedVideoUrl ??
-                            _extractYoutubeUrl(post.contentHtml),
-                      )
-                  else if (post.excerpt.isNotEmpty)
-                    SelectableText(
-                      post.excerpt,
-                      style: AppTheme.bodyStyle(
-                        AppPalette.of(context),
-                        fontSize: 16,
-                        height: 1.95,
-                      ),
-                    )
-                  else if (HtmlContentParser.stripHtml(post.contentHtml)
-                      .isNotEmpty)
-                    SelectableText(
-                      HtmlContentParser.stripHtml(post.contentHtml),
-                      style: AppTheme.bodyStyle(
-                        AppPalette.of(context),
-                        fontSize: 16,
-                        height: 1.95,
-                      ),
-                    )
-                  else
-                  // Container(
-                  //   padding: const EdgeInsets.all(16),
-                  //   margin: const EdgeInsets.symmetric(vertical: 12),
-                  //   decoration: BoxDecoration(
-                  //     color: AppPalette.of(context).surfaceIvory,
-                  //     border: Border.all(
-                  //       color: AppPalette.of(context).borderLight,
-                  //     ),
-                  //   ),
-                  //   child: Column(
-                  //     children: [
-                  //       Text(
-                  //         'هذا المقال ينقصه نص المحتوى على الخادم، يمكنك نقر الزر أدناه لفتحه في المتصفح.',
-                  //         style: AppTheme.bodyStyle(
-                  //           AppPalette.of(context),
-                  //           fontSize: 14,
-                  //         ),
-                  //         textAlign: TextAlign.center,
-                  //       ),
-                  //       const SizedBox(height: 12),
-                  //       ElevatedButton.icon(
-                  //         onPressed: () =>
-                  //             launchExternalUrl(context, post.link),
-                  //         icon: const Icon(Icons.open_in_browser, size: 18),
-                  //         label: const Text('فتح المقال في المتصفح'),
-                  //       ),
-                  //     ],
-                  //   ),
-                  // ),
-                  // Tag Chips
-                  if (post.tags.isNotEmpty) ...[
-                    // const SizedBox(height: 18),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final tag in post.tags)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppPalette.of(context).surfaceIvory,
-                              border: Border.all(
-                                color: AppPalette.of(context).tagBorder,
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 18,
-                                  height: 18,
-                                  decoration: BoxDecoration(
-                                    color: AppPalette.of(context).primaryBrown,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.local_offer,
-                                    size: 10,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    tag.name,
-                                    style: AppTheme.metaStyle(
-                                      AppPalette.of(context),
-                                      fontSize: 12,
-                                      color: AppPalette.of(context).textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        ],
+                        const SizedBox(height: 16),
                       ],
-                    ),
-                  ],
 
-                  // const SizedBox(height: 15),
-                  _ShareBar(
-                    post: post,
-                    commentCount: _comments.isNotEmpty
-                        ? _comments.length
-                        : post.commentCount,
-                    onShareTap: _sharePost,
-                    onCopyLink: _copyPostLink,
-                    onOpenBrowser: () => launchExternalUrl(context, post.link),
-                  ),
-                  // const SizedBox(height: 20),
-
-                  // Author Box
-                  // Container(
-                  //   padding: const EdgeInsets.all(14),
-                  //   decoration: BoxDecoration(
-                  //     color: AppPalette.of(context).surfaceIvory,
-                  //     border: Border.all(
-                  //       color: AppPalette.of(context).borderLight,
-                  //     ),
-                  //   ),
-                  //   child: Row(
-                  //     children: [
-                  //       CircleAvatar(
-                  //         radius: 26,
-                  //         backgroundColor: AppPalette.of(context).primaryBrown,
-                  //         child: Icon(Icons.menu_book, color: Colors.white),
-                  //       ),
-                  //       const SizedBox(width: 14),
-                  //       Expanded(
-                  //         child: Column(
-                  //           crossAxisAlignment: CrossAxisAlignment.start,
-                  //           children: [
-                  //             Text(
-                  //               post.authorName,
-                  //               style: AppTheme.headingStyle(
-                  //                 AppPalette.of(context),
-                  //                 fontSize: 15,
-                  //               ),
-                  //             ),
-                  //             const SizedBox(height: 4),
-                  //             Text(
-                  //               'موقع حوارات وإلزامات — أبحاث علمية ومناظرات موثقة',
-                  //               style: AppTheme.metaStyle(
-                  //                 AppPalette.of(context),
-                  //                 fontSize: 12.5,
-                  //               ),
-                  //             ),
-                  //           ],
-                  //         ),
-                  //       ),
-                  //     ],
-                  //   ),
-                  // ),
-
-                  // Prev / Next Post Navigation
-                  if (prevPost != null || nextPost != null) ...[
-                    const SizedBox(height: 20),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(
-                            child: prevPost != null
-                                ? Material(
-                                    color: AppPalette.of(context).surfaceIvory,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      side: BorderSide(
-                                        color: AppPalette.of(context)
-                                            .borderLight,
-                                      ),
-                                    ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: InkWell(
-                                      onTap: () =>
-                                          Navigator.of(context).pushReplacement(
-                                            MaterialPageRoute(
-                                              builder: (_) => PostDetailScreen(
-                                                repository: widget.repository,
-                                                categories: widget.categories,
-                                                post: prevPost,
-                                                siblingPosts: siblings,
-                                              ),
-                                            ),
-                                          ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(12),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.arrow_back_rounded,
-                                                  size: 14,
-                                                  color: AppPalette.of(context)
-                                                      .accent,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  'السابق',
-                                                  style: AppTheme.metaStyle(
-                                                    AppPalette.of(context),
-                                                    fontSize: 11.5,
-                                                    color: AppPalette.of(
-                                                      context,
-                                                    ).accent,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 5),
-                                            Text(
-                                              prevPost.title,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTheme.headingStyle(
-                                                AppPalette.of(context),
-                                                fontSize: 13,
-                                                height: 1.35,
-                                              ),
-                                            ),
-                                          ],
+                          Material(
+                            animationDuration: Duration.zero,
+                            color: palette.goldAccent.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(20),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: primaryCategory == null
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => CategoryArchiveScreen(
+                                          repository: widget.repository,
+                                          categories: widget.categories,
+                                          category: primaryCategory,
                                         ),
                                       ),
                                     ),
-                                  )
-                                : const SizedBox.shrink(),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 5,
+                                ),
+                                child: Text(
+                                  post.primaryCategoryName,
+                                  style: AppTheme.headingStyle(
+                                    palette,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: const Color(0xFF2B1606),
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: nextPost != null
-                                ? Material(
-                                    color: AppPalette.of(context).surfaceIvory,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      side: BorderSide(
-                                        color: AppPalette.of(context)
-                                            .borderLight,
-                                      ),
-                                    ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: InkWell(
-                                      onTap: () =>
-                                          Navigator.of(context).pushReplacement(
-                                            MaterialPageRoute(
-                                              builder: (_) => PostDetailScreen(
-                                                repository: widget.repository,
-                                                categories: widget.categories,
-                                                post: nextPost,
-                                                siblingPosts: siblings,
-                                              ),
-                                            ),
-                                          ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(12),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.end,
-                                          children: [
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  'التالي',
-                                                  style: AppTheme.metaStyle(
-                                                    AppPalette.of(context),
-                                                    fontSize: 11.5,
-                                                    color: AppPalette.of(
-                                                      context,
-                                                    ).accent,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Icon(
-                                                  Icons.arrow_forward_rounded,
-                                                  size: 14,
-                                                  color: AppPalette.of(context)
-                                                      .accent,
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 5),
-                                            Text(
-                                              nextPost.title,
-                                              textAlign: TextAlign.left,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTheme.headingStyle(
-                                                AppPalette.of(context),
-                                                fontSize: 13,
-                                                height: 1.35,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                          Material(
+                            animationDuration: Duration.zero,
+                            color: palette.surfaceIvory,
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: IconButton(
+                              tooltip: isFav
+                                  ? 'إزالة من المفضلة'
+                                  : 'حفظ في المفضلة',
+                              onPressed: () =>
+                                  favScope.toggleFavorite(post, context),
+                              icon: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                transitionBuilder: (child, anim) =>
+                                    ScaleTransition(scale: anim, child: child),
+                                child: Icon(
+                                  isFav
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_outline_rounded,
+                                  key: ValueKey(isFav),
+                                  color: isFav
+                                      ? palette.accent
+                                      : palette.textMeta,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+                      const SizedBox(height: 12),
 
-            // Related Posts Block: قد يعجبك أيضاً
-            if (_relatedPosts.isNotEmpty) ...[
-              const SizedBox(height: 26),
-              const HomeSectionHeader(title: 'قد يعجبك أيضاً'),
-              const SizedBox(height: 12),
-              ModernPostGrid(
-                posts: _relatedPosts,
-                showExcerpt: false,
-                onPostTap: (rel) => openPostDetail(
-                  context,
-                  repository: widget.repository,
-                  categories: widget.categories,
-                  post: rel,
-                  siblingPosts: _relatedPosts,
-                ),
-              ),
-            ],
+                      SelectableText(
+                        post.title,
+                        style: AppTheme.headingStyle(
+                          palette,
+                          fontSize: 23,
+                          color: palette.textPrimary,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
 
-            // Existing Comments
-            if (_comments.isNotEmpty) ...[
-              const SizedBox(height: 26),
-              HomeSectionHeader(
-                title: 'التعليقات',
-                subtitle: '${_comments.length} تعليق',
-              ),
-              const SizedBox(height: 12),
-              for (final c in _comments)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  decoration: modernCardDecoration(
-                    AppPalette.of(context),
-                    radius: 14,
-                    elevated: false,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
                       Row(
                         children: [
                           CircleAvatar(
-                            radius: 15,
-                            backgroundColor: AppPalette.of(context).primaryBrown
-                                .withValues(alpha: 0.14),
+                            radius: 13,
+                            backgroundColor: AppPalette.of(context)
+                                .placeholderBg,
                             child: Icon(
-                              Icons.person_outline_rounded,
+                              Icons.person,
                               size: 16,
-                              color: AppPalette.of(context).accent,
+                              color: AppPalette.of(context).textMeta,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              c.authorName,
-                              style: AppTheme.headingStyle(
-                                AppPalette.of(context),
-                                fontSize: 13.5,
+                              'بواسطة ${post.authorName}  —  آخر تحديث $_cachedFormattedModifiedDate',
+                              style: AppTheme.metaStyle(
+                                palette,
+                                fontSize: 12.5,
                               ),
-                            ),
-                          ),
-                          Text(
-                            HtmlContentParser.formatArabicDate(c.date),
-                            style: AppTheme.metaStyle(
-                              AppPalette.of(context),
-                              fontSize: 11.5,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        c.content,
-                        style: AppTheme.bodyStyle(
-                          AppPalette.of(context),
-                          fontSize: 14,
-                          height: 1.65,
+
+                      // Inline YouTube video player for video posts
+                      if (_cachedPostVideoId != null)
+                        AppYoutubePlayer(
+                          videoUrl:
+                              'https://www.youtube.com/watch?v=$_cachedPostVideoId',
+                          title: post.title,
+                        ),
+                    ],
+                  );
+                }
+
+                if (index <= bodyCount) {
+                  if (_hasValidContentBlocks) {
+                    return _ArticleBlockWidget(
+                      block: post.contentBlocks[index - 1],
+                      mainVideoId: _cachedMainVideoId,
+                    );
+                  }
+                  final fallbackText = post.excerpt.isNotEmpty
+                      ? post.excerpt
+                      : _cachedFallbackBodyText;
+                  return Text(
+                    fallbackText,
+                    style: AppTheme.bodyStyle(
+                      palette,
+                      fontSize: 16,
+                      height: 1.95,
+                    ),
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Container(
+                    //   padding: const EdgeInsets.all(16),
+                    //   margin: const EdgeInsets.symmetric(vertical: 12),
+                    //   decoration: BoxDecoration(
+                    //     color: AppPalette.of(context).surfaceIvory,
+                    //     border: Border.all(
+                    //       color: AppPalette.of(context).borderLight,
+                    //     ),
+                    //   ),
+                    //   child: Column(
+                    //     children: [
+                    //       Text(
+                    //         'هذا المقال ينقصه نص المحتوى على الخادم، يمكنك نقر الزر أدناه لفتحه في المتصفح.',
+                    //         style: AppTheme.bodyStyle(
+                    //           AppPalette.of(context),
+                    //           fontSize: 14,
+                    //         ),
+                    //         textAlign: TextAlign.center,
+                    //       ),
+                    //       const SizedBox(height: 12),
+                    //       ElevatedButton.icon(
+                    //         onPressed: () =>
+                    //             launchExternalUrl(context, post.link),
+                    //         icon: const Icon(Icons.open_in_browser, size: 18),
+                    //         label: const Text('فتح المقال في المتصفح'),
+                    //       ),
+                    //     ],
+                    //   ),
+                    // ),
+                    // Tag Chips
+                    if (post.tags.isNotEmpty) ...[
+                      // const SizedBox(height: 18),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final tag in post.tags)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.of(context).surfaceIvory,
+                                border: Border.all(
+                                  color: AppPalette.of(context).tagBorder,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      color: AppPalette.of(context)
+                                          .primaryBrown,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.local_offer,
+                                      size: 10,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      tag.name,
+                                      style: AppTheme.metaStyle(
+                                        AppPalette.of(context),
+                                        fontSize: 12,
+                                        color: AppPalette.of(context)
+                                            .textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+
+                    // const SizedBox(height: 15),
+                    _ShareBar(
+                      post: post,
+                      commentCount: _comments.isNotEmpty
+                          ? _comments.length
+                          : post.commentCount,
+                      onShareTap: _sharePost,
+                      onCopyLink: _copyPostLink,
+                      onOpenBrowser: () =>
+                          launchExternalUrl(context, post.link),
+                    ),
+                    // const SizedBox(height: 20),
+
+                    // Author Box
+                    // Container(
+                    //   padding: const EdgeInsets.all(14),
+                    //   decoration: BoxDecoration(
+                    //     color: AppPalette.of(context).surfaceIvory,
+                    //     border: Border.all(
+                    //       color: AppPalette.of(context).borderLight,
+                    //     ),
+                    //   ),
+                    //   child: Row(
+                    //     children: [
+                    //       CircleAvatar(
+                    //         radius: 26,
+                    //         backgroundColor: AppPalette.of(context).primaryBrown,
+                    //         child: Icon(Icons.menu_book, color: Colors.white),
+                    //       ),
+                    //       const SizedBox(width: 14),
+                    //       Expanded(
+                    //         child: Column(
+                    //           crossAxisAlignment: CrossAxisAlignment.start,
+                    //           children: [
+                    //             Text(
+                    //               post.authorName,
+                    //               style: AppTheme.headingStyle(
+                    //                 AppPalette.of(context),
+                    //                 fontSize: 15,
+                    //               ),
+                    //             ),
+                    //             const SizedBox(height: 4),
+                    //             Text(
+                    //               'موقع حوارات وإلزامات — أبحاث علمية ومناظرات موثقة',
+                    //               style: AppTheme.metaStyle(
+                    //                 AppPalette.of(context),
+                    //                 fontSize: 12.5,
+                    //               ),
+                    //             ),
+                    //           ],
+                    //         ),
+                    //       ),
+                    //     ],
+                    //   ),
+                    // ),
+
+                    // Prev / Next Post Navigation
+                    if (prevPost != null || nextPost != null) ...[
+                      const SizedBox(height: 20),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: prevPost != null
+                                  ? Material(
+                                      animationDuration: Duration.zero,
+                                      color: palette.surfaceIvory,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        side: BorderSide(
+                                          color: palette.borderLight,
+                                        ),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: InkWell(
+                                        onTap: () => Navigator.of(context)
+                                            .pushReplacement(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    PostDetailScreen(
+                                                      repository:
+                                                          widget.repository,
+                                                      categories:
+                                                          widget.categories,
+                                                      post: prevPost,
+                                                      siblingPosts: siblings,
+                                                    ),
+                                              ),
+                                            ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(12),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.arrow_back_rounded,
+                                                    size: 14,
+                                                    color: AppPalette.of(
+                                                      context,
+                                                    ).accent,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    'السابق',
+                                                    style: AppTheme.metaStyle(
+                                                      AppPalette.of(context),
+                                                      fontSize: 11.5,
+                                                      color: AppPalette.of(
+                                                        context,
+                                                      ).accent,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 5),
+                                              Text(
+                                                prevPost.title,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTheme.headingStyle(
+                                                  AppPalette.of(context),
+                                                  fontSize: 13,
+                                                  height: 1.35,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: nextPost != null
+                                  ? Material(
+                                      animationDuration: Duration.zero,
+                                      color: palette.surfaceIvory,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        side: BorderSide(
+                                          color: palette.borderLight,
+                                        ),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: InkWell(
+                                        onTap: () => Navigator.of(context)
+                                            .pushReplacement(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    PostDetailScreen(
+                                                      repository:
+                                                          widget.repository,
+                                                      categories:
+                                                          widget.categories,
+                                                      post: nextPost,
+                                                      siblingPosts: siblings,
+                                                    ),
+                                              ),
+                                            ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(12),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    'التالي',
+                                                    style: AppTheme.metaStyle(
+                                                      AppPalette.of(context),
+                                                      fontSize: 11.5,
+                                                      color: AppPalette.of(
+                                                        context,
+                                                      ).accent,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Icon(
+                                                    Icons.arrow_forward_rounded,
+                                                    size: 14,
+                                                    color: AppPalette.of(
+                                                      context,
+                                                    ).accent,
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 5),
+                                              Text(
+                                                nextPost.title,
+                                                textAlign: TextAlign.left,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTheme.headingStyle(
+                                                  AppPalette.of(context),
+                                                  fontSize: 13,
+                                                  height: 1.35,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Related Posts Block: قد يعجبك أيضاً
+              if (_relatedPosts.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                const HomeSectionHeader(title: 'قد يعجبك أيضاً'),
+                const SizedBox(height: 12),
+                ModernPostGrid(
+                  posts: _relatedPosts,
+                  showExcerpt: false,
+                  onPostTap: (rel) => openPostDetail(
+                    context,
+                    repository: widget.repository,
+                    categories: widget.categories,
+                    post: rel,
+                    siblingPosts: _relatedPosts,
+                  ),
+                ),
+              ],
+
+              // Existing Comments
+              if (_comments.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                HomeSectionHeader(
+                  title: 'التعليقات',
+                  subtitle: '${_comments.length} تعليق',
+                ),
+                const SizedBox(height: 12),
+                for (final c in _comments)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: modernCardDecoration(
+                      AppPalette.of(context),
+                      radius: 14,
+                      elevated: false,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 15,
+                              backgroundColor: AppPalette.of(context)
+                                  .primaryBrown
+                                  .withValues(alpha: 0.14),
+                              child: Icon(
+                                Icons.person_outline_rounded,
+                                size: 16,
+                                color: AppPalette.of(context).accent,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                c.authorName,
+                                style: AppTheme.headingStyle(
+                                  AppPalette.of(context),
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              HtmlContentParser.formatArabicDate(c.date),
+                              style: AppTheme.metaStyle(
+                                AppPalette.of(context),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          c.content,
+                          style: AppTheme.bodyStyle(
+                            AppPalette.of(context),
+                            fontSize: 14,
+                            height: 1.65,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+
+              // Comment Form: اترك رداً
+              const SizedBox(height: 26),
+              const HomeSectionHeader(
+                title: 'اترك رداً',
+                subtitle: 'لن يتم نشر عنوان بريدك الإلكتروني',
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: modernCardDecoration(
+                  AppPalette.of(context),
+                  radius: 18,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _commentController,
+                        maxLines: 5,
+                        decoration: const InputDecoration(hintText: 'تعليقك'),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'يرجى كتابة التعليق'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _nameController,
+                              decoration: const InputDecoration(
+                                hintText: 'اسمك *',
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty)
+                                  ? 'الاسم مطلوب'
+                                  : null,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                hintText: 'بريدك الالكتروني *',
+                              ),
+                              validator: (v) => (v == null || !v.contains('@'))
+                                  ? 'بريد إلكتروني غير صالح'
+                                  : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _websiteController,
+                        keyboardType: TextInputType.url,
+                        decoration: const InputDecoration(
+                          hintText: 'موقع الويب الخاص بك',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ElevatedButton(
+                          onPressed: _submittingComment ? null : _submitComment,
+                          child: _submittingComment
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('أضف تعليقا'),
                         ),
                       ),
                     ],
                   ),
                 ),
+              ),
             ],
-
-            // Comment Form: اترك رداً
-            const SizedBox(height: 26),
-            const HomeSectionHeader(
-              title: 'اترك رداً',
-              subtitle: 'لن يتم نشر عنوان بريدك الإلكتروني',
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: modernCardDecoration(
-                AppPalette.of(context),
-                radius: 18,
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      controller: _commentController,
-                      maxLines: 5,
-                      decoration: const InputDecoration(hintText: 'تعليقك'),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'يرجى كتابة التعليق'
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _nameController,
-                            decoration: const InputDecoration(
-                              hintText: 'اسمك *',
-                            ),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'الاسم مطلوب'
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              hintText: 'بريدك الالكتروني *',
-                            ),
-                            validator: (v) => (v == null || !v.contains('@'))
-                                ? 'بريد إلكتروني غير صالح'
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _websiteController,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(
-                        hintText: 'موقع الويب الخاص بك',
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: ElevatedButton(
-                        onPressed: _submittingComment ? null : _submitComment,
-                        child: _submittingComment
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('أضف تعليقا'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -1188,6 +1222,7 @@ class _ShareActionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Material(
+      animationDuration: Duration.zero,
       color: palette.primaryBrown.withValues(
         alpha: palette.isDark ? 0.28 : 0.1,
       ),
@@ -1264,25 +1299,26 @@ class _ShareOptionTile extends StatelessWidget {
 }
 
 class _ArticleBlockWidget extends StatelessWidget {
-  const _ArticleBlockWidget({required this.block, this.mainVideoUrl});
+  const _ArticleBlockWidget({required this.block, this.mainVideoId});
 
   final ContentBlock block;
-  final String? mainVideoUrl;
+  final String? mainVideoId;
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     switch (block.type) {
       case ContentBlockType.heading:
         return Padding(
           padding: const EdgeInsets.only(top: 0, bottom: 0),
-          child: SelectableText(
+          child: Text(
             block.text,
             style: AppTheme.headingStyle(
-              AppPalette.of(context),
+              palette,
               fontSize: block.headingLevel <= 2 ? 19 : 17,
               color: AppTheme.adaptContentColor(
-                block.color ?? AppPalette.of(context).headingRed,
-                AppPalette.of(context),
+                block.color ?? palette.headingRed,
+                palette,
               ),
               height: 1.5,
             ),
@@ -1293,21 +1329,18 @@ class _ArticleBlockWidget extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 12),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppPalette.of(context).surfaceIvory,
+            color: palette.surfaceIvory,
             borderRadius: BorderRadius.circular(14),
             border: Border(
-              right: BorderSide(
-                color: AppPalette.of(context).goldAccent,
-                width: 4,
-              ),
+              right: BorderSide(color: palette.goldAccent, width: 4),
             ),
           ),
-          child: SelectableText(
+          child: Text(
             block.text,
             style: AppTheme.bodyStyle(
-              AppPalette.of(context),
+              palette,
               fontSize: 15.5,
-              color: AppPalette.of(context).textPrimary,
+              color: palette.textPrimary,
               height: 1.85,
             ),
           ),
@@ -1318,52 +1351,60 @@ class _ArticleBlockWidget extends StatelessWidget {
           child: Column(
             children: [
               if (block.imageUrl != null)
-                GestureDetector(
-                  onTap: () => ImageViewerDialog.show(
-                    context,
-                    imageUrl: block.imageUrl!,
-                    caption: block.caption,
-                  ),
-                  child: Stack(
-                    alignment: Alignment.bottomLeft,
-                    children: [
-                      Hero(
-                        tag: block.imageUrl!,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            block.imageUrl!,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                RepaintBoundary(
+                  child: GestureDetector(
+                    onTap: () => ImageViewerDialog.show(
+                      context,
+                      imageUrl: block.imageUrl!,
+                      caption: block.caption,
+                    ),
+                    child: Stack(
+                      alignment: Alignment.bottomLeft,
+                      children: [
+                        Hero(
+                          tag: block.imageUrl!,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(
+                              block.imageUrl!,
+                              fit: BoxFit.contain,
+                              cacheWidth: 960,
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
+                            ),
                           ),
                         ),
-                      ),
-                      Container(
-                        margin: const EdgeInsets.all(8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.zoom_in, color: Colors.white, size: 14),
-                            SizedBox(width: 4),
-                            Text(
-                              'تكبير الصورة',
-                              style: TextStyle(
+                        Container(
+                          margin: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.zoom_in,
                                 color: Colors.white,
-                                fontSize: 11,
+                                size: 14,
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 4),
+                              Text(
+                                'تكبير الصورة',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               if (block.caption != null) ...[
@@ -1384,9 +1425,8 @@ class _ArticleBlockWidget extends StatelessWidget {
           final videoId = HtmlContentParser.extractYoutubeVideoId(
             block.videoUrl,
           );
-          final mainId = HtmlContentParser.extractYoutubeVideoId(mainVideoUrl);
 
-          if (videoId != null && videoId.isNotEmpty && videoId != mainId) {
+          if (videoId != null && videoId.isNotEmpty && videoId != mainVideoId) {
             final titleText =
                 (block.text.isNotEmpty && !block.text.contains('http'))
                 ? block.text
@@ -1467,49 +1507,98 @@ class _ArticleBlockWidget extends StatelessWidget {
   }
 
   Widget _buildRichParagraph(BuildContext context, ContentBlock block) {
-    final text = block.text.trim();
+    return _RichParagraphText(block: block);
+  }
+}
+
+/// Renders rich inline spans with properly cached and disposed [TapGestureRecognizer]s
+/// instead of allocating new recognizers on every rebuild.
+class _RichParagraphText extends StatefulWidget {
+  const _RichParagraphText({required this.block});
+
+  final ContentBlock block;
+
+  @override
+  State<_RichParagraphText> createState() => _RichParagraphTextState();
+}
+
+class _RichParagraphTextState extends State<_RichParagraphText> {
+  final List<TapGestureRecognizer> _recognizers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildRecognizers();
+  }
+
+  @override
+  void didUpdateWidget(_RichParagraphText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.block.spans, widget.block.spans)) {
+      _disposeRecognizers();
+      _rebuildRecognizers();
+    }
+  }
+
+  void _rebuildRecognizers() {
+    for (final span in widget.block.spans) {
+      final url = span.url;
+      if (url != null) {
+        _recognizers.add(
+          TapGestureRecognizer()..onTap = () => launchExternalUrl(context, url),
+        );
+      }
+    }
+  }
+
+  void _disposeRecognizers() {
+    for (final r in _recognizers) {
+      r.dispose();
+    }
+    _recognizers.clear();
+  }
+
+  @override
+  void dispose() {
+    _disposeRecognizers();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final text = widget.block.text.trim();
     if (text == 'قناة اليوتيوب' || text == 'مواضيع شبيهة' || text.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    if (block.spans.isEmpty) {
-      return SelectableText(
-        text,
-        style: AppTheme.bodyStyle(
-          AppPalette.of(context),
-          fontSize: 16,
-          height: 1.95,
-        ),
-      );
+    final baseStyle = AppTheme.bodyStyle(palette, fontSize: 16, height: 1.95);
+
+    if (widget.block.spans.isEmpty) {
+      return Text(text, style: baseStyle);
     }
 
-    return SelectableText.rich(
+    var recIdx = 0;
+    return Text.rich(
       TextSpan(
-        style: AppTheme.bodyStyle(
-          AppPalette.of(context),
-          fontSize: 16,
-          height: 1.95,
-        ),
+        style: baseStyle,
         children: [
-          for (final span in block.spans)
+          for (final span in widget.block.spans)
             TextSpan(
               text: span.text,
               style: TextStyle(
                 color: span.url != null
-                    ? AppPalette.of(context).accent
+                    ? palette.accent
                     : AppTheme.adaptContentColor(
-                        span.color ?? AppPalette.of(context).textBody,
-                        AppPalette.of(context),
+                        span.color ?? palette.textBody,
+                        palette,
                       ),
                 fontWeight: span.isBold ? FontWeight.w700 : FontWeight.normal,
                 decoration: span.url != null
                     ? TextDecoration.underline
                     : TextDecoration.none,
               ),
-              recognizer: span.url != null
-                  ? (TapGestureRecognizer()
-                      ..onTap = () => launchExternalUrl(context, span.url!))
-                  : null,
+              recognizer: span.url != null ? _recognizers[recIdx++] : null,
             ),
         ],
       ),

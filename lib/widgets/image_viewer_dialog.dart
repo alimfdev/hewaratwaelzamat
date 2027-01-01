@@ -40,6 +40,7 @@ class ImageViewerDialog extends StatelessWidget {
                 child: Image.network(
                   imageUrl,
                   fit: BoxFit.contain,
+                  cacheWidth: 1440,
                   filterQuality: FilterQuality.high,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;

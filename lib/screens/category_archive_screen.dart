@@ -275,6 +275,7 @@ class _PageButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Material(
+      animationDuration: Duration.zero,
       color: isActive ? palette.primaryBrown : palette.cardWhite,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),

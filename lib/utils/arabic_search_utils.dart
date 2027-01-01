@@ -21,6 +21,8 @@ class ArabicSearchUtils {
   static final RegExp _tashkeelRegex = RegExp(
     r'[\u064B-\u065F\u0640\u0670\u0617-\u061A]',
   );
+  static final RegExp _alefRegex = RegExp(r'[\u0622\u0623\u0625\u0671]');
+  static final RegExp _whitespaceRegex = RegExp(r'\s+');
 
   /// Standardizes Arabic text by removing tashkeel and mapping character
   /// variations (Alef forms, Taa Marbouta, Alef Maqsura, Hamzas) to a uniform
@@ -32,7 +34,7 @@ class ArabicSearchUtils {
     var text = input.replaceAll(_tashkeelRegex, '');
 
     // 2. Normalize Alef forms (أ, إ, آ, ٱ -> ا)
-    text = text.replaceAll(RegExp(r'[\u0622\u0623\u0625\u0671]'), 'ا');
+    text = text.replaceAll(_alefRegex, 'ا');
 
     // 3. Normalize Taa Marbouta (ة -> ه)
     text = text.replaceAll('\u0629', 'ه');
@@ -58,7 +60,7 @@ class ArabicSearchUtils {
 
     // Split into individual token words and ensure each word is in the source
     final queryWords = normQuery
-        .split(RegExp(r'\s+'))
+        .split(_whitespaceRegex)
         .where((w) => w.isNotEmpty);
     if (queryWords.isEmpty) return true;
 
@@ -84,7 +86,7 @@ class ArabicSearchUtils {
     }
 
     final queryWords = normQuery
-        .split(RegExp(r'\s+'))
+        .split(_whitespaceRegex)
         .where((w) => w.isNotEmpty);
     for (final word in queryWords) {
       if (normTitle.contains(word)) score += 15;
@@ -107,7 +109,7 @@ class ArabicSearchUtils {
     final variants = <String>[cleanQuery];
 
     final words = cleanQuery
-        .split(RegExp(r'\s+'))
+        .split(_whitespaceRegex)
         .where((w) => w.isNotEmpty)
         .toList();
     if (words.isEmpty) return variants;
@@ -129,10 +131,7 @@ class ArabicSearchUtils {
       }
 
       // 2. Normalize 'أ', 'إ', 'آ', 'ٱ' -> 'ا'
-      final normWord = word.replaceAll(
-        RegExp(r'[\u0622\u0623\u0625\u0671]'),
-        'ا',
-      );
+      final normWord = word.replaceAll(_alefRegex, 'ا');
       if (normWord != word && !wordVars.contains(normWord)) {
         wordVars.add(normWord);
       }
