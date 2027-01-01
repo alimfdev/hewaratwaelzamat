@@ -109,22 +109,120 @@ class FavoritesStore {
   }
 }
 
-/// Inherited scope so any screen, card, header or drawer can check/toggle favorites.
-class FavoritesScope extends InheritedWidget {
+/// Reactive notifier managing favorites state without causing root-level app rebuilds.
+class FavoritesNotifier extends ChangeNotifier {
+  List<BlogPost> _favorites = const [];
+
+  List<BlogPost> get favorites => _favorites;
+
+  bool isFavorite(int postId) {
+    return _favorites.any((p) => p.id == postId);
+  }
+
+  Future<void> load() async {
+    final list = await FavoritesStore.loadFavorites();
+    _favorites = list;
+    notifyListeners();
+  }
+
+  Future<void> toggleFavorite(BlogPost post, [BuildContext? ctx]) async {
+    final exists = isFavorite(post.id);
+    final updated = List<BlogPost>.from(_favorites);
+
+    if (exists) {
+      updated.removeWhere((p) => p.id == post.id);
+    } else {
+      updated.insert(0, post);
+    }
+
+    _favorites = updated;
+    notifyListeners();
+    await FavoritesStore.saveFavorites(updated);
+
+    if (ctx != null && ctx.mounted) {
+      ScaffoldMessenger.of(ctx).hideCurrentSnackBar();
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        SnackBar(
+          content: Text(
+            exists
+                ? 'تم إزالة المقال من المفضلة'
+                : 'تم إضافة المقال إلى المفضلة',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> clearAllFavorites([BuildContext? ctx]) async {
+    _favorites = const [];
+    notifyListeners();
+    await FavoritesStore.saveFavorites(const []);
+
+    if (ctx != null && ctx.mounted) {
+      ScaffoldMessenger.of(ctx).hideCurrentSnackBar();
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        const SnackBar(
+          content: Text('تم إزالة جميع المقالات من المفضلة'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+}
+
+/// Inherited scope so any screen, card, header or drawer can check/toggle favorites reactively.
+class FavoritesScope extends InheritedNotifier<FavoritesNotifier> {
   const FavoritesScope({
     super.key,
-    required this.favorites,
-    required this.isFavorite,
-    required this.toggleFavorite,
-    required this.clearAllFavorites,
+    super.notifier,
+    List<BlogPost>? favorites,
+    bool Function(int postId)? isFavorite,
+    Future<void> Function(BlogPost post, [BuildContext? context])?
+    toggleFavorite,
+    Future<void> Function([BuildContext? context])? clearAllFavorites,
     required super.child,
-  });
+  }) : _fallbackFavorites = favorites,
+       _fallbackIsFavorite = isFavorite,
+       _fallbackToggleFavorite = toggleFavorite,
+       _fallbackClearAllFavorites = clearAllFavorites;
 
-  final List<BlogPost> favorites;
-  final bool Function(int postId) isFavorite;
-  final Future<void> Function(BlogPost post, [BuildContext? context])
-  toggleFavorite;
-  final Future<void> Function([BuildContext? context]) clearAllFavorites;
+  final List<BlogPost>? _fallbackFavorites;
+  final bool Function(int postId)? _fallbackIsFavorite;
+  final Future<void> Function(BlogPost post, [BuildContext? context])?
+  _fallbackToggleFavorite;
+  final Future<void> Function([BuildContext? context])?
+  _fallbackClearAllFavorites;
+
+  List<BlogPost> get favorites =>
+      notifier?.favorites ?? _fallbackFavorites ?? const [];
+
+  bool isFavorite(int postId) {
+    final n = notifier;
+    return n != null
+        ? n.isFavorite(postId)
+        : (_fallbackIsFavorite?.call(postId) ?? false);
+  }
+
+  Future<void> toggleFavorite(BlogPost post, [BuildContext? context]) async {
+    final n = notifier;
+    final fallback = _fallbackToggleFavorite;
+    if (n != null) {
+      await n.toggleFavorite(post, context);
+    } else if (fallback != null) {
+      await fallback(post, context);
+    }
+  }
+
+  Future<void> clearAllFavorites([BuildContext? context]) async {
+    final n = notifier;
+    final fallback = _fallbackClearAllFavorites;
+    if (n != null) {
+      await n.clearAllFavorites(context);
+    } else if (fallback != null) {
+      await fallback(context);
+    }
+  }
 
   static FavoritesScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FavoritesScope>();
@@ -134,8 +232,4 @@ class FavoritesScope extends InheritedWidget {
     assert(scope != null, 'FavoritesScope not found in widget tree');
     return scope!;
   }
-
-  @override
-  bool updateShouldNotify(FavoritesScope oldWidget) =>
-      favorites != oldWidget.favorites;
 }
