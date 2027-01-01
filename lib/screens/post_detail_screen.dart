@@ -170,19 +170,32 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Future<void> _loadExtras() async {
     try {
+      final siblings = widget.siblingPosts
+          .where((p) => p.id != widget.post.id)
+          .take(3)
+          .toList();
+      if (siblings.isNotEmpty) {
+        _relatedPosts = siblings;
+      }
+
       final commentsFuture = widget.repository.fetchComments(widget.post.id);
       final catId = widget.post.primaryCategoryId;
-      final relatedFuture = catId != null
-          ? widget.repository.fetchPosts(categoryId: catId, perPage: 4)
-          : widget.repository.fetchPosts(perPage: 4);
+      final relatedFuture = (_relatedPosts.length < 3)
+          ? (catId != null
+                ? widget.repository.fetchPosts(categoryId: catId, perPage: 4)
+                : widget.repository.fetchPosts(perPage: 4))
+          : Future<Object?>.value(null);
 
       final results = await Future.wait([commentsFuture, relatedFuture]);
       if (!mounted) return;
       final loadedComments = results[0] as List<BlogComment>;
-      final loadedRelated = (results[1] as PagedPosts).posts
-          .where((p) => p.id != widget.post.id)
-          .take(3)
-          .toList();
+      final pagedRelated = results[1] as PagedPosts?;
+      final loadedRelated = pagedRelated != null
+          ? pagedRelated.posts
+                .where((p) => p.id != widget.post.id)
+                .take(3)
+                .toList()
+          : _relatedPosts;
 
       setState(() {
         _comments = loadedComments;

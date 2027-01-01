@@ -900,77 +900,79 @@ class SiteFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-      decoration: BoxDecoration(
-        color: palette.isDark
-            ? const Color(0xFF14100C)
-            : const Color(0xFF28211C),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: Column(
-            children: [
-              Text(
-                'تابعنا على المنصات الرسمية',
-                style: AppTheme.metaStyle(
-                  palette,
-                  fontSize: 12,
-                  color: palette.footerText,
+    return RepaintBoundary(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        decoration: BoxDecoration(
+          color: palette.isDark
+              ? const Color(0xFF14100C)
+              : const Color(0xFF28211C),
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: Column(
+              children: [
+                Text(
+                  'تابعنا على المنصات الرسمية',
+                  style: AppTheme.metaStyle(
+                    palette,
+                    fontSize: 12,
+                    color: palette.footerText,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  _SocialChipButton(
-                    label: 'يوتيوب',
-                    icon: FontAwesomeIcons.youtube,
-                    color: palette.youtubeRed,
-                    onTap: () => launchExternalUrl(context, kYoutubeUrl),
-                  ),
-                  _SocialChipButton(
-                    label: 'تيك توك',
-                    icon: FontAwesomeIcons.tiktok,
-                    color: const Color(0xFF111111),
-                    borderColor: Colors.white.withValues(alpha: 0.16),
-                    onTap: () => launchExternalUrl(context, kTiktokUrl),
-                  ),
-                  _SocialChipButton(
-                    label: 'فيسبوك',
-                    icon: FontAwesomeIcons.facebook,
-                    color: palette.facebookBlue,
-                    onTap: () => launchExternalUrl(context, kFacebookUrl),
-                  ),
-                  _SocialChipButton(
-                    label: 'تلغرام',
-                    icon: FontAwesomeIcons.telegram,
-                    color: const Color(0xFF0088CC),
-                    onTap: () => launchExternalUrl(context, kTelegramUrl),
-                  ),
-                  _SocialChipButton(
-                    label: 'واتساب',
-                    icon: FontAwesomeIcons.whatsapp,
-                    color: const Color(0xFF25D366),
-                    onTap: () => launchExternalUrl(context, kWhatsappUrl),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                '© ${DateTime.now().year} - تطبيق حوارات وإلزامات',
-                textAlign: TextAlign.center,
-                style: AppTheme.metaStyle(
-                  palette,
-                  fontSize: 11.5,
-                  color: palette.footerText.withValues(alpha: 0.8),
+                const SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _SocialChipButton(
+                      label: 'يوتيوب',
+                      icon: FontAwesomeIcons.youtube,
+                      color: palette.youtubeRed,
+                      onTap: () => launchExternalUrl(context, kYoutubeUrl),
+                    ),
+                    _SocialChipButton(
+                      label: 'تيك توك',
+                      icon: FontAwesomeIcons.tiktok,
+                      color: const Color(0xFF111111),
+                      borderColor: Colors.white.withValues(alpha: 0.16),
+                      onTap: () => launchExternalUrl(context, kTiktokUrl),
+                    ),
+                    _SocialChipButton(
+                      label: 'فيسبوك',
+                      icon: FontAwesomeIcons.facebook,
+                      color: palette.facebookBlue,
+                      onTap: () => launchExternalUrl(context, kFacebookUrl),
+                    ),
+                    _SocialChipButton(
+                      label: 'تلغرام',
+                      icon: FontAwesomeIcons.telegram,
+                      color: const Color(0xFF0088CC),
+                      onTap: () => launchExternalUrl(context, kTelegramUrl),
+                    ),
+                    _SocialChipButton(
+                      label: 'واتساب',
+                      icon: FontAwesomeIcons.whatsapp,
+                      color: const Color(0xFF25D366),
+                      onTap: () => launchExternalUrl(context, kWhatsappUrl),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+                Text(
+                  '© ${DateTime.now().year} - تطبيق حوارات وإلزامات',
+                  textAlign: TextAlign.center,
+                  style: AppTheme.metaStyle(
+                    palette,
+                    fontSize: 11.5,
+                    color: palette.footerText.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
