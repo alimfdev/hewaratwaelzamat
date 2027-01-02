@@ -41,6 +41,7 @@ class SmoothPostImage extends StatelessWidget {
       errorBuilder: (_, _, _) => fallback,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (wasSynchronouslyLoaded) return child;
+        if (kIsWeb) return frame == null ? fallback : child;
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -170,14 +171,12 @@ BoxDecoration modernCardDecoration(
           : palette.borderLight.withValues(alpha: 0.65),
       width: 1,
     ),
-    boxShadow: elevated && !palette.isDark
+    boxShadow: elevated && !palette.isDark && !kIsWeb
         ? [
             BoxShadow(
-              color: palette.maroonHeader.withValues(
-                alpha: kIsWeb ? 0.035 : 0.055,
-              ),
-              blurRadius: kIsWeb ? 6 : 16,
-              offset: Offset(0, kIsWeb ? 3 : 6),
+              color: palette.maroonHeader.withValues(alpha: 0.055),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ]
         : null,
@@ -479,15 +478,17 @@ class _HeroSlideCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(
-                alpha: palette.isDark ? 0.35 : 0.16,
-              ),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          boxShadow: kIsWeb
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(
+                      alpha: palette.isDark ? 0.35 : 0.16,
+                    ),
+                    blurRadius: 16,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
         child: Material(
           animationDuration: Duration.zero,
@@ -1015,7 +1016,7 @@ class ModernOverlayCard extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          boxShadow: palette.isDark
+          boxShadow: (palette.isDark || kIsWeb)
               ? null
               : [
                   BoxShadow(

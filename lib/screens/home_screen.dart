@@ -403,9 +403,7 @@ class _HomeScreenState extends State<HomeScreen>
               onRefresh: _loadHomeData,
               child: CustomScrollView(
                 controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
+                physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   _buildFloatingAppBar(context, palette, isWide),
                   if (_sectionsLoading && !_loading)

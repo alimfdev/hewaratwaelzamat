@@ -158,9 +158,7 @@ class _BoxedPageScaffoldState extends State<BoxedPageScaffold> {
 
     final scrollView = CustomScrollView(
       controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverAppBar(
           floating: true,

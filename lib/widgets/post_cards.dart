@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/blog_models.dart';
@@ -37,6 +38,9 @@ class PostThumbnail extends StatelessWidget {
               errorBuilder: (_, _, _) => const _ImagePlaceholder(),
               frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
                 if (wasSynchronouslyLoaded) return child;
+                if (kIsWeb) {
+                  return frame == null ? const _ImagePlaceholder() : child;
+                }
                 return Stack(
                   fit: StackFit.expand,
                   children: [
