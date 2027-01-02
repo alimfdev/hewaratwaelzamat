@@ -748,137 +748,135 @@ class ModernStoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return RepaintBoundary(
-      child: Container(
-        decoration: modernCardDecoration(palette, radius: 16),
-        child: Material(
-          animationDuration: Duration.zero,
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: imageHeight,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      SmoothPostImage(
-                        url: post.featuredImageUrl,
-                        cacheWidth: 720,
-                      ),
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: _BookmarkCircleButton(post: post, size: 32),
-                      ),
-                      Positioned(
-                        bottom: 10,
-                        right: 10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
+    return Container(
+      decoration: modernCardDecoration(palette, radius: 16),
+      child: Material(
+        animationDuration: Duration.zero,
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: imageHeight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SmoothPostImage(
+                      url: post.featuredImageUrl,
+                      cacheWidth: 720,
+                    ),
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: _BookmarkCircleButton(post: post, size: 32),
+                    ),
+                    Positioned(
+                      bottom: 10,
+                      right: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.primaryBrown.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          post.primaryCategoryName,
+                          style: AppTheme.metaStyle(
+                            palette,
+                            fontSize: 10.5,
+                            color: Colors.white,
                           ),
-                          decoration: BoxDecoration(
-                            color: palette.primaryBrown.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(
-                            post.primaryCategoryName,
-                            style: AppTheme.metaStyle(
-                              palette,
-                              fontSize: 10.5,
-                              color: Colors.white,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      post.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.headingStyle(
+                        palette,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        height: 1.42,
+                      ),
+                    ),
+                    if (showExcerpt && post.excerpt.isNotEmpty) ...[
+                      const SizedBox(height: 6),
                       Text(
-                        post.title,
+                        post.excerpt,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.headingStyle(
+                        style: AppTheme.bodyStyle(
                           palette,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          height: 1.42,
+                          fontSize: 12.8,
+                          fontWeight: FontWeight.w400,
+                          color: palette.textExcerpt,
+                          height: 1.55,
                         ),
-                      ),
-                      if (showExcerpt && post.excerpt.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          post.excerpt,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.bodyStyle(
-                            palette,
-                            fontSize: 12.8,
-                            fontWeight: FontWeight.w400,
-                            color: palette.textExcerpt,
-                            height: 1.55,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              post.authorName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.metaStyle(
-                                palette,
-                                fontSize: 11.5,
-                                color: palette.accent,
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(
-                              '•',
-                              style: TextStyle(color: palette.textMeta),
-                            ),
-                          ),
-                          Text(
-                            HtmlContentParser.formatArabicDate(post.date),
-                            style: AppTheme.metaStyle(palette, fontSize: 11),
-                          ),
-                          const Spacer(),
-                          if (post.commentCount > 0) ...[
-                            Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 13,
-                              color: palette.textMeta,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              '${post.commentCount}',
-                              style: AppTheme.metaStyle(palette, fontSize: 11),
-                            ),
-                          ],
-                        ],
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            post.authorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.metaStyle(
+                              palette,
+                              fontSize: 11.5,
+                              color: palette.accent,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            '•',
+                            style: TextStyle(color: palette.textMeta),
+                          ),
+                        ),
+                        Text(
+                          HtmlContentParser.formatArabicDate(post.date),
+                          style: AppTheme.metaStyle(palette, fontSize: 11),
+                        ),
+                        const Spacer(),
+                        if (post.commentCount > 0) ...[
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 13,
+                            color: palette.textMeta,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${post.commentCount}',
+                            style: AppTheme.metaStyle(palette, fontSize: 11),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

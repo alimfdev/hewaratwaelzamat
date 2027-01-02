@@ -1022,10 +1022,11 @@ class _HomeScreenState extends State<HomeScreen>
                         },
                       )
                     : SizedBox(
-                        height: 274,
+                        height: 286,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
+                          clipBehavior: Clip.none,
+                          padding: const EdgeInsets.only(top: 2, bottom: 10),
                           itemCount: tabPosts.take(4).length,
                           separatorBuilder: (_, _) => const SizedBox(width: 12),
                           itemBuilder: (context, i) {
